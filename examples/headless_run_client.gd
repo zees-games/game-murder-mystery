@@ -556,19 +556,21 @@ func _test_figure_game_time() -> void:
 	var figure = (load("res://game/mm_figure.gd") as GDScript).new()
 	add_child(figure)
 	figure.build(1.8, "a", Color.WHITE)
-	var anim: AnimationPlayer = figure.person.find_children("*", "AnimationPlayer", true, false)[0]
+	# The clip position comes from the figure, not its AnimationPlayer: with gs-sim's GSHumanoidNativeClips
+	# (default on from v0.2.41) the mixer is inactive and the native player holds the position.
+	var person: GSHumanoidFigure = figure.person
 	var old := Engine.time_scale
 	Engine.time_scale = 0.05
 	figure.pose(Vector3.ZERO, 0.0, 3.0)
 	await get_tree().process_frame
 	figure.pose(Vector3.ZERO, 0.0, 3.0)
-	var from := anim.current_animation_position
+	var from := person._clip_position()
 	var wall := Time.get_ticks_usec()
 	for i in 6:
 		await get_tree().process_frame
 		figure.pose(Vector3.ZERO, 0.0, 3.0)
 	var wall_s := (Time.get_ticks_usec() - wall) / 1e6
-	var moved := absf(anim.current_animation_position - from)
+	var moved := absf(person._clip_position() - from)
 	Engine.time_scale = old
 	figure.queue_free()
 	_check(moved > 0.0 and moved < wall_s * 0.5,
