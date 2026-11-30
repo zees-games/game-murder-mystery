@@ -135,29 +135,10 @@ func _read_directory(root: String) -> int:
 ## validated once per unchanged file in the process (GSMapDocCache; a suite builds dozens of worlds, each reading
 ## every pack). The salt is the map kind and its limits, so a changed limit reads every file again.
 static func _load_listing(path: String, file: String) -> Variant:
+	var parse := func(text: String, origin: String) -> GSResult: return MmMapDoc.parse_json(text, origin)
+	var make := func(value: Dictionary) -> Dictionary: return _listing(value)
 	var salt := "%s|%s" % [MmMapDoc.KIND, MmMapDoc.describe_limits()]
-	var stamp := GSMapDocCache.stamp(path)
-	var out: Variant = GSMapDocCache.lookup(path, salt, stamp)
-
-	if out == null:
-		var text := FileAccess.get_file_as_string(path)
-
-		if text.is_empty():
-			out = "empty or unreadable"
-		else:
-			var parsed := MmMapDoc.parse_json(text, file)
-
-			if parsed.ok:
-				out = _listing(parsed.value)
-			else:
-				out = parsed.error.message
-				GSLog.warn(CHANNEL, "a map was refused", {
-					"file": file, "why": parsed.error.message, "detail": parsed.error.detail,
-				})
-
-		GSMapDocCache.store(path, salt, out, stamp)
-
-	return (out as Dictionary).duplicate() if out is Dictionary else out
+	return GSMapDocCache.load_doc(path, file, salt, parse, CHANNEL, "a map was refused", make, false)
 
 
 ## Lists a map under its [param listing]'s id. [param path] "" is the built-in one.
