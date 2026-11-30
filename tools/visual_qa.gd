@@ -1,13 +1,8 @@
 extends GSGameVisualQaCapture
 
-## Visual QA for the people and what they hold (gs-game docs/visual-qa.md): one item per person
-## (the six atlases, empty-handed) and per held thing (each melee weapon and the gun, on a person),
-## each with a first-person camera (your own arms on the weapon, as MmClient draws them) and the
-## two outside cameras. Clips are seeked frame by frame, so reruns draw the same pictures.
-##
-##   bash tools/visual_qa_shot.sh --only knife --clips walk,strike
-##
+## Visual QA for the people and what they hold (gs-game docs/visual-qa.md), first-person plus two outside cameras.
 ## Items: person_a .. person_k, knife, shiv, hatchet, mallet, pickaxe, spade, gun.
+## Run: bash tools/visual_qa_shot.sh --only knife --clips walk,strike. Details: docs/comment-notes.md.
 
 const MmFigure := preload("res://game/mm_figure.gd")
 const MmPlayer := preload("res://game/mm_player.gd")

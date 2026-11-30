@@ -1,10 +1,8 @@
 extends RefCounted
 
-## The murderer's melee weapons, and how each is drawn. The weapons are zee-gs-weapons': an id here IS a zee weapon id
-## (knife, shiv, hatchet, mallet, pickaxe, spade) and the gun is zee's pistol, so the model, its size and its look come
-## from `ZeeWeaponArtTable` and the game vendors the art with `zee-gs-weapons/tools/sync-art.sh`. What stays here is
-## this game's own rule per weapon, a reach and a cooldown, picked by id (`mm_murderer_weapon`). [b]A weapon is drawn
-## in the hand's space[/b] (x right, y up the blade, z forward; the gun's barrel along -z).
+## The murderer's melee weapons: zee-gs-weapons ids, art from `ZeeWeaponArtTable`; reach and cooldown are this game's.
+## [b]A weapon is drawn in the hand's space[/b] (x right, y up the blade, z forward; the gun's barrel along -z).
+## Details: docs/comment-notes.md.
 
 const MmPaths := preload("mm_paths.gd")
 

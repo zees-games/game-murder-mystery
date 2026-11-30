@@ -6,13 +6,9 @@ const MmGame := preload("../game/mm_game.gd")
 const MmMapDoc := preload("../game/mm_map_doc.gd")
 const MmPlayer := preload("../game/mm_player.gd")
 
-## Which door somebody would use ([method MmDoors.door_for]) is asked of gs-sim's `GSSimDoorReach` when the library is
-## there, and it must answer as the script does: seeded poses (shut, open, flipped, part way), eyes round each door and
-## aims any way (some none at all) and reaches on every map with doors give the same door to the bit; a world built with
-## [member MmDoors.native_reach] off keeps the script and answers the same; and a bot round with
-## [member MmDoors.reach_verify] on re-runs the script beside every live ask with no difference. The same for the swinging
-## doors near a walk ([method MmDoors.near_swing], [member MmDoors.native_near], [member MmDoors.near_verify]).
+## [method MmDoors.door_for] and [method MmDoors.near_swing] asked of gs-sim's `GSSimDoorReach` answer as the script does.
 ## With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## What is compared: docs/comment-notes.md.
 
 ## The maps asked about: all of these when `maps/` is linked in, else the practice house (CI).
 const MAPS := ["mm_practice", "mm_mansion", "mm_motel", "mm_silence_hollow", "mm_factory_winter", "mm_open_yard", "mm_office_murder", "mm_murder_mansion", "mm_deco_mansion", "mm_villa", "mm_functionalist_night", "mm_sunken_resort", "mm_rooftops_2016"]

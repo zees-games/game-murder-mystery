@@ -14,10 +14,8 @@ const USER_MAPS := "user://maps"
 
 const PRACTICE := &"mm_practice"
 
-## id -> the listing of a map: `name`, `blurb`, `author`, `props` (a count), `imported_from` and
-## `thumbnail` when it has them. Not the document: a catalogue of every pack's maps held whole is
-## a few hundred megabytes of nested arrays that only the map being played ever needs, so
-## [method doc] reads one back from its file when it is built.
+## id -> the listing of a map: `name`, `blurb`, `author`, `props` (a count), `imported_from` and `thumbnail`.
+## Not the document: [method doc] reads one back from its file (why: docs/comment-notes.md).
 var maps: Dictionary = {}
 
 ## Files that were refused, with why. What `mm_maps` prints, so a mapper can see it.

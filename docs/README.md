@@ -7,3 +7,4 @@
 | [testing.md](testing.md) | the five suites, the rules for a check, rendering |
 | [soak.md](soak.md) | the bot soak (`./game.sh soak`), what it counts as stuck, and the first findings per map |
 | [history.md](history.md) | bugs and decisions worth keeping |
+| [comment-notes.md](comment-notes.md) | the longer reasoning cut from code comments, per file |

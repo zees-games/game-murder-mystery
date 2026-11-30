@@ -4,11 +4,9 @@ const MmBots := preload("../game/mm_bots.gd")
 const MmConfig := preload("../game/mm_config.gd")
 const MmGame := preload("../game/mm_game.gd")
 
-## The bots' line of sight ([code]_los[/code]) is asked of gs-sim's `GSSimSightRay.clear_to` when the library has it,
-## and it must answer as the game's `_clear_between(a, b, true)` does: seeded rays over every map (some too short to
-## cast, some from inside the furniture) give the same answer to the bit; [member MmBots.native_sight] off keeps the
-## script; and a bot round with [member MmBots.sight_verify] on re-runs the script beside every live ray with no
-## difference. With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## The bots' line of sight asked of gs-sim's `GSSimSightRay.clear_to` answers as `_clear_between(a, b, true)` does.
+## With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## What is compared: docs/comment-notes.md.
 
 ## The maps asked about: all of these when `maps/` is linked in, else the practice house (CI).
 const MAPS := ["mm_practice", "mm_mansion", "mm_motel", "mm_factory_winter", "mm_open_yard", "mm_villa"]

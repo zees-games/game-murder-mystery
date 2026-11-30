@@ -1,11 +1,8 @@
 extends RefCounted
 
-## Maps handed to Murder Mystery outside the game: a map document (`.json` of kind `murder_map`, or another game's it imports) or a folder holding
-## some, dragged onto the window, dropped on the executable or named by `--map-path=<path>`, through gs-map's
-## GSMapDropIntake (API 30). Solo only: each document is checked as the catalogue checks one ([method
-## MmMapDoc.parse_json]), copied to `user://maps/<id>.json` (read on every start) and joins the open catalogue at once,
-## so M offers it. Anything else (a converted BSP folder, a zip, a text file) is refused out loud with what the game
-## takes. A shared document acceptor in gs-map would replace this file (nightly map-drop-games-1).
+## Maps handed to Murder Mystery outside the game (drag, drop or `--map-path=`), through gs-map's GSMapDropIntake.
+## Solo only: a valid map document is copied to `user://maps/<id>.json` and joins the catalogue; the rest is refused.
+## Details and the planned gs-map replacement: docs/comment-notes.md.
 
 const MmConfig := preload("mm_config.gd")
 const MmMapDoc := preload("mm_map_doc.gd")
