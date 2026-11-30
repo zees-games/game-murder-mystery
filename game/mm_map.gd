@@ -17,12 +17,6 @@ const CONTACT_SHADE_SCRIPT := "res://addons/gs_lighting/runtime/gs_contact_shade
 ## Metres of world one batched mesh covers. See the class notes.
 const CHUNK := 12.0
 
-## Most box shapes one static body holds; past it the boxes go on another body under the solid one. Godot frees a
-## body's shapes one at a time, each walking all the others, so one body of 65,000 boxes (a converted Playlot map)
-## took four minutes to free; bodies of this many free in well under a second all told. 0 = no limit, one body.
-const SOLID_SHAPES_PER_BODY := 256
-const SOLID_PART := &"SolidPart"
-
 ## A shot's impact closer than this to a prop's box counts as hitting it: a bullet stops on the
 ## surface, and a point exactly on a face is outside a strict test half the time.
 const HIT_MARGIN := 0.06
@@ -61,9 +55,9 @@ var gravity: float = 20.0
 ## The converted map's displacement ground (the document's `terrain`), or null.
 var terrain: GSMapTerrain = null
 var _solid: StaticBody3D = null
-## The body the next solid box goes on: [member _solid], then a fresh one under it each [constant SOLID_SHAPES_PER_BODY] boxes.
-var _solid_part: StaticBody3D = null
-var _solid_part_shapes := 0
+## Spreads the solid boxes over [member _solid] and part bodies under it (GSMapShapeChunks: Godot frees a body of n
+## shapes in O(n^2), so a converted map's 65,000 boxes on one body took four minutes to free).
+var _solid_chunks: GSMapShapeChunks = null
 var _furniture: StaticBody3D = null
 var _drawn: Node3D = null
 ## The boxes the contact shade is built from, gathered by the box and furniture builders.
@@ -92,6 +86,7 @@ func build(p_doc: Dictionary) -> GSResult:
 	_solid.name = "Solid"
 	add_child(_solid)
 	_put_on(_solid, &"world")
+	_solid_chunks = GSMapShapeChunks.new(_solid, -1, _put_on_world)
 
 	_furniture = StaticBody3D.new()
 	_furniture.name = "Furniture"
@@ -145,8 +140,7 @@ func clear() -> void:
 	_bounds = AABB()
 	terrain = null
 	_solid = null
-	_solid_part = null
-	_solid_part_shapes = 0
+	_solid_chunks = null
 	_furniture = null
 	doors = null
 	toys = null
@@ -218,19 +212,8 @@ func _build_terrain() -> void:
 	_drawn.add_child(mesh)
 
 
-## The body a new solid box goes on (see [constant SOLID_SHAPES_PER_BODY]).
-func _solid_body_for_box() -> StaticBody3D:
-	if _solid_part == null:
-		_solid_part = _solid
-		_solid_part_shapes = 0
-	elif SOLID_SHAPES_PER_BODY > 0 and _solid_part_shapes >= SOLID_SHAPES_PER_BODY:
-		_solid_part = StaticBody3D.new()
-		_solid_part.name = SOLID_PART
-		_solid.add_child(_solid_part)
-		_put_on(_solid_part, &"world")
-		_solid_part_shapes = 0
-	_solid_part_shapes += 1
-	return _solid_part
+func _put_on_world(part: StaticBody3D) -> void:
+	_put_on(part, &"world")
 
 
 func _build_boxes() -> void:
@@ -255,7 +238,7 @@ func _build_boxes() -> void:
 			# What a footstep on it sounds like (gs-audio's GSAudioFootsteps reads the hit
 			# shape's meta; "stone", "hedge", "fabric" and the rest fold onto its surfaces).
 			shape.set_meta(&"surface", str(box.get("mat", "")))
-			_solid_body_for_box().add_child(shape)
+			_solid_chunks.add(shape)
 
 		if not draw_world or not bool(box.get("visible", true)):
 			continue
