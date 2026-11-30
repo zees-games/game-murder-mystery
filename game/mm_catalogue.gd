@@ -53,7 +53,8 @@ func load_from(directory: String) -> int:
 	refused.clear()
 	shadowed.clear()
 
-	_add(practice(), "built-in", "")
+	_built_in = practice()
+	_add(_listing(_built_in), "built-in", "")
 
 	var root := MmPaths.rebase("res://" + directory.trim_prefix("res://").trim_prefix("/"))
 	var loaded := _read_directory(root)
@@ -117,29 +118,51 @@ func _read_directory(root: String) -> int:
 	var loaded := 0
 
 	for file in files:
-		var text := FileAccess.get_file_as_string(root.path_join(file))
+		var path := root.path_join(file)
+		var listing: Variant = _load_listing(path, file)
 
-		if text.is_empty():
-			refused[file] = "empty or unreadable"
+		if listing is String:
+			refused[file] = listing
 			continue
 
-		var parsed := MmMapDoc.parse_json(text, file)
-
-		if not parsed.ok:
-			refused[file] = parsed.error.message
-			GSLog.warn(CHANNEL, "a map was refused", {
-				"file": file, "why": parsed.error.message, "detail": parsed.error.detail,
-			})
-			continue
-
-		if _add(parsed.value, file, root.path_join(file)):
+		if _add(listing, file, path):
 			loaded += 1
 
 	return loaded
 
 
-func _add(source: Dictionary, origin: String, path: String) -> bool:
-	var id := StringName(str(source["id"]))
+## A copy of the listing of the document at [param path], or why it was refused (a String): read, converted and
+## validated once per unchanged file in the process (GSMapDocCache; a suite builds dozens of worlds, each reading
+## every pack). The salt is the map kind and its limits, so a changed limit reads every file again.
+static func _load_listing(path: String, file: String) -> Variant:
+	var salt := "%s|%s" % [MmMapDoc.KIND, MmMapDoc.describe_limits()]
+	var stamp := GSMapDocCache.stamp(path)
+	var out: Variant = GSMapDocCache.lookup(path, salt, stamp)
+
+	if out == null:
+		var text := FileAccess.get_file_as_string(path)
+
+		if text.is_empty():
+			out = "empty or unreadable"
+		else:
+			var parsed := MmMapDoc.parse_json(text, file)
+
+			if parsed.ok:
+				out = _listing(parsed.value)
+			else:
+				out = parsed.error.message
+				GSLog.warn(CHANNEL, "a map was refused", {
+					"file": file, "why": parsed.error.message, "detail": parsed.error.detail,
+				})
+
+		GSMapDocCache.store(path, salt, out, stamp)
+
+	return (out as Dictionary).duplicate() if out is Dictionary else out
+
+
+## Lists a map under its [param listing]'s id. [param path] "" is the built-in one.
+func _add(listing: Dictionary, origin: String, path: String) -> bool:
+	var id := StringName(str(listing["id"]))
 
 	if maps.has(id) and origin != "built-in" and id != PRACTICE:
 		if _mounted:
@@ -149,9 +172,8 @@ func _add(source: Dictionary, origin: String, path: String) -> bool:
 		refused[origin] = "a second map with id %s" % id
 		return false
 
-	maps[id] = _listing(source)
+	maps[id] = listing
 	if path == "":
-		_built_in = source
 		_paths.erase(id)
 	else:
 		_paths[id] = path

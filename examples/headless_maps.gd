@@ -46,6 +46,11 @@ const COVER_WIDTH := 0.6
 var _sections_entered := 0
 var _sections_finished := 0
 
+## When the section running now started, and how much of it went to building worlds (each printed when it finishes:
+## where a shard's time goes).
+var _section_started_ms := 0
+var _world_ms := 0
+
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
@@ -522,6 +527,7 @@ func _rests_on_something(game: MmGame, frame: Transform3D, size: Vector3) -> boo
 
 
 func _world(id: StringName, drawn := false) -> MmGame:
+	var started := Time.get_ticks_msec()
 	var config := MmConfig.new()
 	config.warmup_seconds = 0.0
 	config.minimum_players = 0
@@ -539,6 +545,7 @@ func _world(id: StringName, drawn := false) -> MmGame:
 	game.set_physics_process(false)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	_world_ms += Time.get_ticks_msec() - started
 	return game
 
 
@@ -593,9 +600,12 @@ func _dispose(game: MmGame) -> void:
 
 func _section(name: String) -> void:
 	_sections_entered += 1
+	_section_started_ms = Time.get_ticks_msec()
+	_world_ms = 0
 	print(name)
 
 
 func _finished() -> void:
 	_sections_finished += 1
+	print("  took %.1f s, %.1f s of it building worlds" % [(Time.get_ticks_msec() - _section_started_ms) / 1000.0, _world_ms / 1000.0])
 

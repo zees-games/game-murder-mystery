@@ -654,6 +654,11 @@ static func apply_limits(config: Object) -> void:
 	lights_warn = _setting(config, "map_lights_warn", 128)
 
 
+## The limits [method validate] refuses by, as one string: what a cached reading of a file (GSMapDocCache) is valid under.
+static func describe_limits() -> String:
+	return "%d,%d,%d,%d,%d,%d" % [max_boxes, max_props, max_lights, max_spawns, max_doors, max_toys]
+
+
 static func _setting(config: Object, field: String, fallback: int) -> int:
 	return int(config.get(field)) if config != null and field in config else fallback
 

@@ -60,7 +60,7 @@ SUITE_SHARDS="headless_maps=m0,m1,m2,m3"
 TIMEOUT_GIVEN=0
 # A suite that legitimately runs longer than the default, as name=seconds. An explicit
 # --timeout still wins for every suite.
-SUITE_TIMEOUTS="headless_maps=1800"
+SUITE_TIMEOUTS="headless_maps=600"
 RED=$'\033[31m'; GRN=$'\033[32m'; YLW=$'\033[33m'; OFF=$'\033[0m'
 CR=$'\r\033[K'
 [ -t 1 ] || { RED=""; GRN=""; YLW=""; OFF=""; CR=""; }
