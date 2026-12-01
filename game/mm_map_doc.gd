@@ -332,6 +332,11 @@ static func validate(source: Dictionary) -> GSResult:
 		env["fog_end"] = maxf(float(g["fog_end"]), env["fog_start"] + 1.0)
 		env["fog_max"] = clampf(float(g.get("fog_max", 1.0)), 0.0, 1.0)
 
+	# The sun's shadow reach, only when the map names one (GSMapBoxWorld.sun_shadow_distance); else the
+	# mm_sun_shadow_distance cvar.
+	if given is Dictionary and (given as Dictionary).has("sun_shadow_distance"):
+		env["sun_shadow_distance"] = maxf(float((given as Dictionary)["sun_shadow_distance"]), 0.0)
+
 	doc["environment"] = env
 
 	# Weather: a gs-weather document, parsed by its own rules so a server and a client refuse the same maps.

@@ -196,6 +196,11 @@ func _bind_rule_cvars(world: MmGame) -> void:
 	var _bodies := world.body_rules.bind_cvars(
 		add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED
 	)
+	# mm_sun_shadow_distance: gs-lighting's sun shadow reach for a map that names none (GSMapBoxWorld), 60 m as
+	# every map had. REPLICATED, because only a client draws the sun.
+	var _sun := GSLightProfile.bind_cvars(
+		add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED, "mm_sun_shadow_distance", 60.0
+	)
 	# mm_ambient*: REPLICATED, because each client plays its own ambience under the server's intent; the directory cvar stays local.
 	var _ambient := world.ambient_rules.bind_cvars(
 		add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED,
