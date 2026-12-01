@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends GSGameHud
 
 const MmGame := preload("mm_game.gd")
 const MmPlayer := preload("mm_player.gd")
@@ -9,9 +9,6 @@ const MmTouch := preload("mm_touch.gd")
 ## What a player needs on screen: the clock, how many are alive, this player's own role (roles
 ## are secret, so only `game.team_of(player)`, the ROLE sent to this player alone), what they
 ## hold and when it is ready. The clock and door prompt are gs-ui glance pieces; hints read the bindings.
-
-const BLIND_FADE_SEC := 0.25
-const BLIND_COLOUR := Color(0.01, 0.01, 0.015)
 
 ## The disc's colours, by what the player is.
 const MURDERER_COLOUR := Color(0.78, 0.12, 0.12)
@@ -37,20 +34,8 @@ static func piece_theme() -> Theme:
 	return t
 
 
-## The Escape menu, whose theme this HUD follows (gs-menu's `follow_hud`): the menu sets the theme on the HUD's
-## root now and at every theme change, and applies the player's HUD size. A play test asked for a darker HUD a
-## player can restyle in the menu. Duck-typed and called by name, for a client shell older than gs-menu 7.
-var _menu: Object = null
-
-
-func follow_menu(menu: Object) -> void:
-	_menu = menu
-	_follow()
-
-
-func _follow() -> void:
-	if _root != null and _menu != null and _menu.has_method(&"follow_hud"):
-		_menu.call(&"follow_hud", _root, piece_theme())
+func _hud_theme() -> Theme:
+	return piece_theme()
 
 
 var game: MmGame = null
@@ -59,19 +44,11 @@ var player: MmPlayer = null
 ## `func(action: StringName) -> String`: the key an action is on, from the bindings.
 var key_fn: Callable = Callable()
 
-## What a player who is out is looking at, and the keys that change it. Empty while playing.
-var watching_label: Label = null
-
-## An administrator's `blind`, over the world and under the HUD.
-var blind_overlay: ColorRect = null
-
-var _root: Control = null
 ## The clock, everybody alive and the murderers left either side of it, and the caption and map
 ## name under it.
 var strip: GSScoreStrip = null
 ## "Open the pantry door" with the use key drawn as a key, while one is in reach.
 var prompt: GSKeyPrompt = null
-var _shout: Label = null
 var _hints: Label = null
 var _disc: Panel = null
 var _disc_label: Label = null
@@ -86,7 +63,6 @@ var _meter_label: Label = null
 ## The colour the disc was last drawn in, so a style is built only when it changes.
 var _disc_colour: Color = Color(0, 0, 0, 0)
 var _crosshair: GSCrosshair = null
-var _shout_for: float = 0.0
 
 
 func bind(p_game: MmGame, p_player: MmPlayer) -> void:
@@ -98,15 +74,9 @@ func bind(p_game: MmGame, p_player: MmPlayer) -> void:
 
 
 func _build() -> void:
-	# A full-rect Control between the CanvasLayer and the labels: a CanvasLayer does not lay its
-	# children out, so anchors on a Label parented straight to one resolve against nothing.
-	_root = Control.new()
-	_root.name = "Screen"
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
+	_build_screen()
 
-	blind_overlay = _cover("Blind", BLIND_COLOUR)
+	_build_blind()
 
 	# The glance pieces read their colours from the theme on the type GSHudPiece; set on
 	# the root, every piece under it inherits them. See [method piece_theme].
@@ -240,69 +210,12 @@ func _build_status() -> void:
 
 func _build_crosshair() -> void:
 	# A dot, as before: no arms, no outline, no spread.
-	_crosshair = GSCrosshair.new()
-	_crosshair.name = "Crosshair"
-	_crosshair.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_crosshair.length = 0.0
-	_crosshair.base_gap = 0.0
-	_crosshair.top_arm = false
-	_crosshair.dynamic = false
-	_crosshair.outline = false
-	_crosshair.dot_radius = 3.0
-	_crosshair.colour = Color(1.0, 1.0, 1.0, 0.75)
-	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if GSAddonApi.build_level("gs_ui") >= 14:
-		_crosshair.set(&"alive_source", func() -> bool: return player != null and player.is_alive())
+	_crosshair = dot_crosshair(func() -> bool: return player != null and player.is_alive())
 	_root.add_child(_crosshair)
 
 
-func _cover(cover_name: String, colour: Color) -> ColorRect:
-	var rect := ColorRect.new()
-	rect.name = cover_name
-	rect.color = colour
-	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.modulate.a = 0.0
-	rect.visible = false
-	_root.add_child(rect)
-	return rect
-
-
 func _bar(colour: Color) -> ColorRect:
-	var rect := ColorRect.new()
-	rect.color = colour
-	rect.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	rect.offset_left = 112.0
-	rect.offset_right = 312.0
-	rect.offset_top = -234.0
-	rect.offset_bottom = -226.0
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.visible = false
-	_root.add_child(rect)
-	return rect
-
-
-func _label(size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_constant_override("outline_size", 6)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(label)
-	return label
-
-
-func set_watching(text: String) -> void:
-	if watching_label != null:
-		watching_label.text = text
-
-
-## One line in the middle of the screen, for a few seconds.
-func shout(text: String, seconds: float = 3.5) -> void:
-	if _shout == null:
-		return
-
-	_shout.text = text
-	_shout_for = seconds
+	return _bar_at(colour, Control.PRESET_BOTTOM_LEFT, 112.0, -234.0, 312.0, -226.0)
 
 
 ## The role arrived or the round ended: redraw the disc now rather than at the next frame's
@@ -351,10 +264,7 @@ func _process(delta: float) -> void:
 	_draw_door_prompt()
 	_crosshair.suppressed = player != null and player.watching
 
-	if _shout_for > 0.0:
-		_shout_for -= delta
-		if _shout_for <= 0.0:
-			_shout.text = ""
+	tick_shout(delta)
 
 
 ## What this player is: &"murderer", &"gunner", &"bystander", or &"" while not in a round.
@@ -519,15 +429,6 @@ func _door_words() -> String:
 
 func _key(action: StringName) -> String:
 	return str(key_fn.call(action)) if key_fn.is_valid() else String(action)
-
-
-func present_blind(delta: float) -> void:
-	if blind_overlay == null:
-		return
-
-	var step := maxf(delta, 0.0) / BLIND_FADE_SEC
-	blind_overlay.modulate.a = move_toward(blind_overlay.modulate.a, 1.0 if is_blind() else 0.0, step)
-	blind_overlay.visible = blind_overlay.modulate.a > 0.0
 
 
 func is_blind() -> bool:

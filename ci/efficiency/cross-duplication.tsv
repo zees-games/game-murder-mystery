@@ -14,8 +14,6 @@ game/mm_client_view.gd	63
 game/mm_controller.gd	33
 game/mm_doors.gd	42
 game/mm_game.gd	39
-game/mm_hud.gd	37
-game/mm_map.gd	174
 game/mm_map_doc.gd	67
 game/mm_materials.gd	224
 game/mm_player.gd	65
