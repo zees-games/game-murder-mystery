@@ -10,6 +10,11 @@ const MmDoors := preload("mm_doors.gd")
 
 const CHANNEL := "mm.map"
 
+## Props whose longest side is under this many metres cast no sun shadow, and the sun's cascades (gs-game
+## GSGameShadowRules; `cl_prop_shadow_min` / `cl_shadow_splits` override them, -1 keeps these, 0 the old way).
+const PROP_SHADOW_MIN := 1.0
+const SUN_SHADOW_SPLITS := 2
+
 ## The doors, which move: their own node, because everything else here never does.
 var doors: MmDoors = null
 
@@ -23,6 +28,7 @@ var _weather: GSWeather = null
 
 func _init() -> void:
 	log_channel = CHANNEL
+	GSGameShadowRules.set_game_defaults(PROP_SHADOW_MIN, SUN_SHADOW_SPLITS)
 
 
 func _box_material(mat: String, tint: Color) -> Material:
@@ -44,8 +50,10 @@ func _build_moving() -> void:
 	toys = _make_toys() as GSPropBodyBox
 
 
-## Weather is gs-weather's, on the lighting's own Environment (it never makes a second one).
+## Small props (and door handles) lose their sun shadow; weather is gs-weather's, on the lighting's own Environment (it never makes a second one).
 func _after_environment() -> void:
+	var _cut := GSGameShadowRules.trim_props(_drawn) + GSGameShadowRules.trim_props(doors)
+	GSGameShadowRules.apply_splits(_sun)
 	if not doc.has("weather"):
 		return
 	_weather = GSWeather.new()
