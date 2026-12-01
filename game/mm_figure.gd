@@ -1,42 +1,16 @@
-extends Node3D
+extends GSPlayerFigure
 
-const MmPaths := preload("mm_paths.gd")
-
-## What somebody ELSE looks like: one of the family's people ([GSHumanoidFigure]) scaled to the hull, in this round's
-## shirt, turned where they look, with what is in their hand and the blood on them. Client side only, top level, placed by
-## `MmClient.present_frame`. The shirt is per round, not a side; only a drawn weapon ([method hold]) and late blood ([method bleed]) show a murderer.
+## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) in this round's shirt, with
+## what is in their hand and the blood on them. Client side only, top level, placed by `MmClient.present_frame`. The
+## shirt is per round, not a side; only a drawn weapon ([method hold]) and late blood ([method bleed]) show a murderer.
 
 const MmWeapons := preload("mm_weapons.gd")
 
-const CHANNEL := "mm.figure"
 const HELD_SCALE := 1.5
-
-## The six people a player can be, by the blocky kit's atlas letters (the avatar documents name
-## them). Only the letter is read: the people are coloured, not textured.
-static var ATLASES: Array[String] = [
-	MmPaths.rebase("res://assets/kenney/characters/Textures/texture-a.png"),
-	MmPaths.rebase("res://assets/kenney/characters/Textures/texture-b.png"),
-	MmPaths.rebase("res://assets/kenney/characters/Textures/texture-c.png"),
-	MmPaths.rebase("res://assets/kenney/characters/Textures/texture-e.png"),
-	MmPaths.rebase("res://assets/kenney/characters/Textures/texture-f.png"),
-	MmPaths.rebase("res://assets/kenney/characters/Textures/texture-k.png"),
-]
 
 ## How much of the shirt colour goes on the top: all of it.
 const TEAM_TINT := 1.0
 
-## Which atlas this figure wears, and the shirt colour on it. Read by the suite.
-var atlas: String = ""
-var team_colour: Color = Color.WHITE
-
-## Whether the people's art loaded, or a capsule stands in.
-var from_art: bool = false
-
-## The clip playing, for the suite and for `describe()`.
-var clip: StringName = &""
-
-## The person, under this node.
-var person: GSHumanoidFigure = null
 ## What the hand shows now (an MmPlayer ARMED_ value) and the weapon id, and the node drawn.
 var armed: int = 0
 var weapon_id: StringName = &""
@@ -57,31 +31,16 @@ const SPOTS := [
 
 
 func _init() -> void:
-	# The caller places it; see the class note.
-	top_level = true
+	team_tint = TEAM_TINT
+	channel = "mm.figure"
 
 
-## Builds the figure to stand [param height] metres tall, feet at this node's origin, as the
-## person [param atlas_path]'s letter is, wearing [param colour] on the top.
-func build(height: float, atlas_path: String, colour: Color) -> void:
-	atlas = atlas_path
-	team_colour = colour
-	clip = &""
-	var look := GSHumanoidLook.from_letter(atlas_path)
-	if look == null:
-		GSLog.debug(CHANNEL, "no look for the atlas; stock look used", {"atlas": atlas_path})
-		look = GSHumanoidLook.stock(hash(atlas_path))
-	if colour != Color.WHITE:
-		look = look.with_side(colour, TEAM_TINT)
-	if person == null:
-		person = GSHumanoidFigure.new()
-		person.name = "Person"
-		add_child(person)
-	person.build(look, height)
-	from_art = person.from_art
-	# A rebuilt person has a new hand and a new torso: what hung off the old ones is redone.
+## A rebuilt person has a new hand: what hung off the old one went with it, and the blood is redone.
+func _built(_look_used: GSHumanoidLook) -> void:
 	armed = -1
 	_held = null
+	if _blood != null and is_instance_valid(_blood):
+		_blood.queue_free()
 	_blood = null
 	blood = 0
 
@@ -160,37 +119,8 @@ func held_node() -> Node3D:
 	return _held if _held != null and is_instance_valid(_held) else null
 
 
-## The drawn model, for a death that breaks it apart or falls. Null before [method build].
-func body_node() -> Node3D:
-	return person
-
-
-## How the player moves besides its ground speed: `on_floor`, `vertical`, `crouched` and the
-## rest [GSHumanoidFigure.set_motion] reads.
-func set_motion(motion: Dictionary) -> void:
-	if person != null:
-		person.set_motion(motion)
-
-
-## Puts the figure where this frame draws its player, facing [param yaw_radians], moving at
-## [param speed] metres a second over the ground.
-func pose(at: Vector3, yaw_radians: float, speed: float) -> void:
-	global_position = at
-	rotation = Vector3(0.0, yaw_radians, 0.0)
-	if person == null:
-		return
-	# Game time, as the body moves: a wall-clock step skated the feet (slow motion, fixed-rate frames).
-	person.animate(speed, person.frame_delta())
-	clip = person.clip
-
-
 func describe() -> Dictionary:
-	return {
-		"art": from_art,
-		"atlas": atlas.get_file(),
-		"visible": visible,
-		"clip": String(clip),
-		"armed": armed,
-		"blood": blood,
-		"at": str(global_position.snapped(Vector3.ONE * 0.01)) if is_inside_tree() else "-",
-	}
+	var out := super()
+	out["armed"] = armed
+	out["blood"] = blood
+	return out
