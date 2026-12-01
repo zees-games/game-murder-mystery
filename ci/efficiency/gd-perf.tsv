@@ -2,11 +2,10 @@
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
 game/mm_ambience.gd::cvar_types::alloc	1
 game/mm_ambience.gd::cvar_types::untyped_array	2
-game/mm_audio.gd::_flat::string_build	1
 game/mm_audio.gd::describe::untyped_array	1
 game/mm_audio.gd::ids::alloc	1
 game/mm_audio.gd::keep_walkers::untyped_array	1
-game/mm_audio.gd::on_map_doc::untyped_array	4
+game/mm_audio.gd::on_map_doc::untyped_array	2
 game/mm_audio.gd::sound_recipes::alloc	1
 game/mm_audio.gd::sound_recipes::untyped_array	1
 game/mm_avatars.gd::_site_skin::string_build	1
@@ -234,7 +233,6 @@ game/mm_doors.gd::panel_transform::string_build	2
 game/mm_doors.gd::panel_transform::untyped_array	1
 game/mm_doors.gd::toggle::alloc	1
 game/mm_figure.gd::describe::untyped_array	1
-game/mm_figure.gd::set_motion::untyped_array	1
 game/mm_flashlight.gd::starts_on::alloc	1
 game/mm_flashlight.gd::starts_on::untyped_array	2
 game/mm_game.gd::_decision::alloc	1
