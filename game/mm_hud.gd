@@ -236,14 +236,14 @@ func _process(delta: float) -> void:
 	var caption := ""
 	match game.phase:
 		MmGame.Phase.GRACE:
-			caption = "Weapons out in"
+			caption = "until weapons are out"
 		MmGame.Phase.PLAY:
-			caption = "Bystanders win in"
+			caption = "until bystanders win"
 		_:
 			caption = "waiting for players" if not game.sides_are_playable() else "between rounds"
 
 	# The caption under the clock rather than over it, as the strip draws every game's: it
-	# reads "Bystanders win in · The Mansion".
+	# reads "until bystanders win · The Mansion" (a caption ending in "in" read as a missing number).
 	var running := game.phase != MmGame.Phase.IDLE
 	strip.show_clock(
 		GSScoreStrip.clock_text(left) if running else "", running and left <= LOW_CLOCK_SEC,
