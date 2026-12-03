@@ -265,11 +265,9 @@ func _door_table(doors: MmDoors) -> void:
 		index += 1
 
 
-## Whether a door's panel is on the storey of somebody at [param at]: its foot within a step of
-## their feet and its head above a crouched body's. A flat distance alone counted a door over a
-## bot's head (`headless_bots` round 30).
-## With [param reach], a door too far from [param at] to be within it is off the level too: a panel's ends stay
-## within one door width of the hinge and the hinge within half a width of the middle, so the panel maths is skipped.
+## Whether a door's panel is on the storey of somebody at [param at]: foot within a step of their feet, head above a
+## crouched body's (a flat distance counted a door over a bot's head, `headless_bots` round 30). With [param reach],
+## a door too far from [param at] is off the level too, so the panel maths is skipped.
 static func _door_on_level(spec: Dictionary, at: Vector3, reach: float = INF) -> bool:
 	var c: Array = spec["at"]
 	var half := float((spec["size"] as Array)[1]) * 0.5

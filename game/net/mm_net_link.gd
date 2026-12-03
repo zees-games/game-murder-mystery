@@ -4,14 +4,12 @@ extends GSGameNetLink
 
 const MmNetLink := preload("mm_net_link.gd")
 
-const CHANNEL := "mm.link"
-
 ## The node name both ends must use. It is the routing, so it is a constant.
 const NODE_NAME := &"HideSeek"
 
 
 func _init() -> void:
-	channel = CHANNEL
+	channel = "mm.link"
 
 
 static func attached_to(_parent: Node, p_bridge: Node, server: bool) -> MmNetLink:
