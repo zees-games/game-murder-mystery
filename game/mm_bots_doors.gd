@@ -217,7 +217,7 @@ func _open_door_index_near(at: Vector3, reach: float) -> int:
 		var f: float = doors.call("fraction", index, tick)
 		if f < 0.1:
 			continue
-		if not _door_on_level((doors.get("doors") as Array)[index]["spec"], at):
+		if not _door_on_level((doors.get("doors") as Array)[index]["spec"], at, reach):
 			continue
 		var ends: PackedVector3Array = doors.call("panel_ends", index, f)
 		var p := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(ends[0].x, ends[0].z), Vector2(ends[1].x, ends[1].z))
@@ -231,9 +231,14 @@ func _open_door_index_near(at: Vector3, reach: float) -> int:
 ## Whether a door's panel is on the storey of somebody at [param at]: its foot within a step of
 ## their feet and its head above a crouched body's. A flat distance alone counted a door over a
 ## bot's head (`headless_bots` round 30).
-static func _door_on_level(spec: Dictionary, at: Vector3) -> bool:
+## With [param reach], a door too far from [param at] to be within it is off the level too: a panel's ends stay
+## within one door width of the hinge and the hinge within half a width of the middle, so the panel maths is skipped.
+static func _door_on_level(spec: Dictionary, at: Vector3, reach: float = INF) -> bool:
 	var c: Array = spec["at"]
 	var half := float((spec["size"] as Array)[1]) * 0.5
+	var cull := reach + float((spec["size"] as Array)[0]) * 1.5
+	if absf(float(c[0]) - at.x) > cull or absf(float(c[2]) - at.z) > cull:
+		return false
 	return float(c[1]) - half - at.y < MmPlayer.BODY_STEP + 0.1 and float(c[1]) + half - at.y > MmPlayer.BODY_CROUCH
 
 
