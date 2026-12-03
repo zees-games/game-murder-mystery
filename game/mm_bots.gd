@@ -4,6 +4,9 @@ extends "mm_bots_walk.gd"
 ## together. The map is surveyed once in `_prepare`. Nobody cheats: a bot knows another's weapon only by seeing it
 ## drawn ([method _sees]), a death only by seeing or hearing it, a murderer only its fellow murderers.
 
+## [method _positions_of]'s reused answer.
+var _where := PackedVector3Array()
+
 
 ## A new round or map: every bot forgets what it was doing.
 func reset() -> void:
@@ -258,6 +261,15 @@ func _nearest_to(at: Vector3, skip: Array, players: Dictionary) -> MmPlayer:
 	return best
 
 
+## Each of [param people]'s position, read once: [method _crowd] and [method _pick_victim] compare every pair, and a
+## [member GSFpsState.position] read is a script getter that builds the vector. The array is reused; the next call refills it.
+func _positions_of(people: Array[MmPlayer]) -> PackedVector3Array:
+	_where.resize(people.size())
+	for i in people.size():
+		_where[i] = people[i].controller.state.position
+	return _where
+
+
 ## Living people other than [param player] (and other than the murderers, when [param innocent]).
 func _others(player: MmPlayer, players: Dictionary, innocent: bool = false) -> Array[MmPlayer]:
 	var out: Array[MmPlayer] = []
@@ -368,12 +380,13 @@ func _crowd(player: MmPlayer, players: Dictionary) -> Vector3:
 	var best_n := 0
 	var best_d := INF
 	var at := player.controller.state.position
-	for a: MmPlayer in others:
+	var where := _positions_of(others)
+	for a in where.size():
 		var centre := Vector3.ZERO
 		var n := 0
-		for b: MmPlayer in others:
-			if a.controller.state.position.distance_to(b.controller.state.position) < 10.0:
-				centre += b.controller.state.position
+		for b in where.size():
+			if where[a].distance_to(where[b]) < 10.0:
+				centre += where[b]
 				n += 1
 		centre /= float(maxi(n, 1))
 		var d := centre.distance_to(at)
@@ -515,12 +528,14 @@ func _pick_victim(player: MmPlayer, players: Dictionary, desperate: bool) -> MmP
 	var innocent := _others(player, players, true)
 	var best: MmPlayer = null
 	var best_cost := INF
-	for who: MmPlayer in innocent:
+	var where := _positions_of(innocent)
+	for i in innocent.size():
+		var who := innocent[i]
 		var company := 0
-		for other: MmPlayer in innocent:
-			if other != who and other.controller.state.position.distance_to(who.controller.state.position) < ALONE:
+		for j in innocent.size():
+			if j != i and where[j].distance_to(where[i]) < ALONE:
 				company += 1
-		var cost := at.distance_to(who.controller.state.position) + 25.0 * float(company)
+		var cost := at.distance_to(where[i]) + 25.0 * float(company)
 		if who.has_gun:
 			cost -= 10.0
 		if not desperate and company > 1:
@@ -535,10 +550,12 @@ func _pick_victim(player: MmPlayer, players: Dictionary, desperate: bool) -> MmP
 ## now. A fellow murderer is not a witness.
 func _witnesses(player: MmPlayer, target: MmPlayer, players: Dictionary) -> int:
 	var count := 0
+	var at := player.controller.state.position
+	var reach := _cfg(&"bot_witness_range", WITNESS_RANGE)
 	for other: MmPlayer in _others(player, players, true):
 		if other == target:
 			continue
-		if other.controller.state.position.distance_to(player.controller.state.position) > _cfg(&"bot_witness_range", WITNESS_RANGE):
+		if other.controller.state.position.distance_to(at) > reach:
 			continue
 		if _los(other.eye_position(), player.eye_position()):
 			count += 1
@@ -559,10 +576,11 @@ func _step_round_people(player: MmPlayer, command: GSFpsCommand, players: Dictio
 		var other: MmPlayer = players[id]
 		if other == player or not other.is_alive() or other.watching:
 			continue
-		var off := at - other.controller.state.position
+		var there := other.controller.state.position
+		var off := at - there
 		off.y = 0.0
 		var d := off.length()
-		if d < 1.1 and d > 0.001 and absf(at.y - other.controller.state.position.y) < 1.5:
+		if d < 1.1 and d > 0.001 and absf(at.y - there.y) < 1.5:
 			push += off / d * (1.1 - d)
 	if push == Vector3.ZERO:
 		return
