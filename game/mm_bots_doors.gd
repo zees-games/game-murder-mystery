@@ -3,6 +3,15 @@ extends "mm_bots_state.gd"
 ## The doors of [code]mm_bots.gd[/code]: shutting, opening from clear of the swing, lingering by one and
 ## giving a goal up. Path-based base, no class_name.
 
+const MmDoors := preload("mm_doors.gd")
+const MmMapDoc := preload("mm_map_doc.gd")
+
+## [method _door_table]'s packed copy of the doors' middles, half heights and cull widths, and the list it was packed from.
+var _door_middles := PackedVector3Array()
+var _door_halves := PackedFloat32Array()
+var _door_culls := PackedFloat32Array()
+var _door_table_of: Array[Dictionary] = []
+
 ## Remembers the doorway the bot is in and, once through and clear of the sweep, whether to shut
 ## the door behind it: when fleeing, or going to a place close beyond. A shut door is a wall to
 ## a follower's eye until opened.
@@ -207,25 +216,53 @@ func _open_door_near(at: Vector3, reach: float) -> bool:
 ## -1 for none.
 func _open_door_index_near(at: Vector3, reach: float) -> int:
 	var map: Node3D = game.get("map")
-	var doors: Object = map.get("doors") if map != null else null
+	var doors: MmDoors = map.get("doors") if map != null else null
 	if doors == null:
 		return -1
+	_door_table(doors)
 	var best := -1
 	var nearest := reach
 	var tick := int(game.get("_tick"))
-	for index in range(int(doors.call("count"))):
-		var f: float = doors.call("fraction", index, tick)
+	var below := MmPlayer.BODY_STEP + 0.1
+	for index in range(_door_middles.size()):
+		# The level and reach cull of [method _door_on_level] on the packed table first: most doors fail it.
+		var c := _door_middles[index]
+		var cull := reach + _door_culls[index]
+		if absf(c.x - at.x) > cull or absf(c.z - at.z) > cull:
+			continue
+		var half := _door_halves[index]
+		if not (c.y - half - at.y < below and c.y + half - at.y > MmPlayer.BODY_CROUCH):
+			continue
+		var f := doors.fraction(index, tick)
 		if f < 0.1:
 			continue
-		if not _door_on_level((doors.get("doors") as Array)[index]["spec"], at, reach):
-			continue
-		var ends: PackedVector3Array = doors.call("panel_ends", index, f)
+		var ends := doors.panel_ends(index, f)
 		var p := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(ends[0].x, ends[0].z), Vector2(ends[1].x, ends[1].z))
 		var d := p.distance_to(Vector2(at.x, at.z))
 		if d < nearest:
 			nearest = d
 			best = index
 	return best
+
+
+## Packs each door's middle, half height and cull width ([method _door_on_level]'s numbers) once per door list, so the
+## per-tick ask in [method _open_door_index_near] reads packed arrays instead of each door's spec.
+func _door_table(doors: MmDoors) -> void:
+	if is_same(_door_table_of, doors.doors) and _door_middles.size() == doors.doors.size():
+		return
+	_door_table_of = doors.doors
+	var n := doors.doors.size()
+	_door_middles.resize(n)
+	_door_halves.resize(n)
+	_door_culls.resize(n)
+	var index := 0
+	for door: Dictionary in doors.doors:
+		var middle := MmMapDoc.v3(door["spec"]["at"])
+		var size := MmMapDoc.v3(door["spec"]["size"])
+		_door_middles[index] = middle
+		_door_halves[index] = size.y * 0.5
+		_door_culls[index] = size.x * 1.5
+		index += 1
 
 
 ## Whether a door's panel is on the storey of somebody at [param at]: its foot within a step of
