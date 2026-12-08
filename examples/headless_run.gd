@@ -10,7 +10,7 @@ const MmProps := preload("../game/mm_props.gd")
 
 const SECTIONS := 30
 
-const CHECKS := 217
+const CHECKS := 219
 
 ## The first chair round the kitchen table in the practice house: where it stands.
 const CHAIR_AT := Vector3(3.6, 0.0, 1.2)
@@ -95,6 +95,12 @@ func _test_weapons_table() -> void:
 		if art == null or not art.has_model() or art.pose != ZeeWeaponArtTable.POSE_MELEE:
 			zee_missing += 1
 	_check(zee_missing == 0, "every murderer weapon is a zee melee weapon with a model (%d without)" % zee_missing)
+	# The pack's requires.json is derived from the classes the scripts name, so zee_weapons must be
+	# in it and survive the floor file: without it the shell never delivers the overlay (live 1.0.4).
+	var derived: Dictionary = GSAddonApi.derive()
+	_check(derived.has("zee_weapons"), "the derived requirements name zee_weapons, the addon the weapons' classes come from")
+	var floors: Variant = GSAddonApi.parse(FileAccess.get_file_as_string("res://" + GSAddonApi.FLOOR_FILE), GSAddonApi.FLOOR_FILE)
+	_check(floors.ok and GSAddonApi.apply_floors(derived, floors.value as Dictionary).has("zee_weapons"), "the floor file keeps zee_weapons required")
 	var pistol := MmWeapons.art_of(MmWeapons.GUN)
 	_check(pistol != null and pistol.id == &"pistol" and pistol.has_model(), "the gun is zee's pistol")
 	var held := MmWeapons.build(&"hatchet")
