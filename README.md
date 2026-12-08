@@ -27,6 +27,43 @@ Captured in-game at 1280x720 on Factory Winter.
 </tr>
 </table>
 
+## Download / Getting started
+
+The easiest path will be the bundled build on the [Releases page](https://github.com/zees-games/game-murder-mystery/releases). A bundled build is coming with the next release; until the Releases page lists one, use the developer path below.
+
+1. Install [Godot 4.7](https://godotengine.org/download).
+2. Download the release zip from the Releases page and unzip it.
+3. Open the project in Godot and press play.
+
+### For developers: GameSpice bootstrap
+
+You need [Godot 4.7](https://godotengine.org/download). The game uses many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which lists this game in its project table. It clones each project and links the addons and map packs into it. Then:
+
+```bash
+cd projects/game-murder-mystery
+./game.sh
+```
+
+| Command | What it does |
+| --- | --- |
+| `./game.sh` | Play offline against bots |
+| `./game.sh online` | Start a local server and the browser client, and print the link to open |
+| `./game.sh online down` | Stop them |
+| `./game.sh server` | Start a local dedicated server only |
+| `./game.sh test` | Check every script and run every test suite (`./game.sh test headless_net` for one) |
+| `./game.sh shot` | Save a screenshot to `screenshots/` (`tools/shot.sh` lists the views) |
+| `./game.sh help` | List all options |
+
+## What works today
+
+| Feature | State |
+| --- | --- |
+| Hidden-role rounds: murderers, bystanders, a single-shot gun | works |
+| Offline play against bots and local dedicated server | works |
+| Maps from murder-mystery-maps | partial |
+| Weapon reach, gun cooldown and blood timing tuning | partial |
+| Automated test suite | works |
+
 ## How it plays
 
 Each round starts with a short grace period (10 seconds by default). Everybody is told their own role, and only their own, and scatters. No weapon can come out yet. Then the round runs for 3 minutes by default.
@@ -80,25 +117,6 @@ The maps of Hide & Seek, Prop Hunt and Playlot also work here. The game reads th
 | H | Help: the goal, the rules and every key as you have it bound |
 | M | The map list (the server's owner picks the map; everyone else votes) |
 | Esc | Menu: settings (every key can be rebound), help and leave |
-
-## Getting started
-
-You need [Godot 4.7](https://godotengine.org/download). The game uses many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which lists this game in its project table. It clones each project and links the addons and map packs into it. Then:
-
-```bash
-cd projects/game-murder-mystery
-./game.sh
-```
-
-| Command | What it does |
-| --- | --- |
-| `./game.sh` | Play offline against bots |
-| `./game.sh online` | Start a local server and the browser client, and print the link to open |
-| `./game.sh online down` | Stop them |
-| `./game.sh server` | Start a local dedicated server only |
-| `./game.sh test` | Check every script and run every test suite (`./game.sh test headless_net` for one) |
-| `./game.sh shot` | Save a screenshot to `screenshots/` (`tools/shot.sh` lists the views) |
-| `./game.sh help` | List all options |
 
 ## Running a server
 
@@ -169,10 +187,17 @@ Admin commands come from [gs-moderation](https://github.com/gamespice-platform/m
 
 [`CLAUDE.md`](CLAUDE.md) has the contributor rules and [docs/](docs/README.md) the reasoning.
 
-## Known gaps
+## Status
 
-- Not yet tried in a browser with many people. The weapon reach, gun cooldown and blood timing are first guesses.
-- The round sounds are made in code and are placeholders.
+Murder Mystery is still a big work in progress and in active development. A lot of it works (see above), but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 24k lines of GDScript, built on roughly 54 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Not ready yet |
+| --- |
+| Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Few real players have tried it; weapon reach, gun cooldown and blood timing are first guesses |
+| The round sounds are placeholders made in code |
+
+Report problems on the [issue tracker](https://github.com/zees-games/game-murder-mystery/issues).
 
 ## Credits
 
@@ -199,16 +224,3 @@ If you made one of these maps or assets and want it removed, open an issue.
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney art is CC0, which is public domain.
-
-## Status: work in progress
-
-Murder Mystery is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 24k lines of GDScript, built on roughly 54 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
-
-| Works today | Not ready yet |
-| --- | --- |
-| Hidden-role rounds: murderers, bystanders and a single-shot gun | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
-| Offline play against bots and a local dedicated server (`./game.sh`, `./game.sh online`) | Few real players have tried it; weapon reach, gun cooldown and blood timing are first guesses |
-| Maps from murder-mystery-maps | The round sounds are placeholders made in code |
-| An automated test suite |  |
-
-Report problems on the [issue tracker](https://github.com/zees-games/game-murder-mystery/issues).
