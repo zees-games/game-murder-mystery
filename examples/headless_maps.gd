@@ -308,6 +308,11 @@ func _check_placement(game: MmGame) -> void:
 ## seconds of physics later every loose one still where the map put it.
 func _check_toys(game: MmGame, doc: Dictionary) -> void:
 	var box := game.map.toys
+	# Let the bodies the map just made settle into the physics space before asking what they touch:
+	# a toy stood flush on a floor (barrels at y = -3.0 on a floor topped at -3.0) is judged by where the
+	# solver has put it, and a CI runner that asked on the first frame saw it still touching.
+	for _i in range(10):
+		await get_tree().physics_frame
 	var placed := (doc.get("toys", []) as Array).size()
 	var stuck: Array = []
 	var own: Array[RID] = []
