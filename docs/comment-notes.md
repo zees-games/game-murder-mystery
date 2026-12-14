@@ -4,7 +4,7 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 ## `examples/headless_mapdrop.gd`
 
-- Maps handed to Murder Mystery outside the game (MmMapDrop through gs-map's GSMapDropIntake): checked, copied, listed. Maps handed to Murder Mystery outside the game (MmMapDrop through gs-map's GSMapDropIntake, API 26): a map document or a folder of them, dragged onto the window, dropped on the executable or named by `--map-path=`. Each is checked as the catalogue checks one, copied to user://maps and listed at once; anything else is refused out loud with what the game takes, and a client of a server refuses every drop. [codeblock] ./game.sh test headless_mapdrop [/codeblock]
+- Maps handed to Murder Mystery outside the game (MmMapImport.wire on gs-map's GSMapImport): checked, copied, listed. Maps handed to Murder Mystery outside the game (MmMapDrop through gs-map's GSMapDropIntake, API 26): a map document or a folder of them, dragged onto the window, dropped on the executable or named by `--map-path=`. Each is checked as the catalogue checks one, copied to user://maps and listed at once; anything else is refused out loud with what the game takes, and a client of a server refuses every drop. [codeblock] ./game.sh test headless_mapdrop [/codeblock]
 
 ## `examples/headless_native_doors.gd`
 
@@ -18,7 +18,7 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - id -> the listing of a map: `name`, `blurb`, `author`, `props` (a count), `imported_from` and `thumbnail`. id -> the listing of a map: `name`, `blurb`, `author`, `props` (a count), `imported_from` and `thumbnail` when it has them. Not the document: a catalogue of every pack's maps held whole is a few hundred megabytes of nested arrays that only the map being played ever needs, so [method doc] reads one back from its file when it is built.
 
-## `game/mm_map_drop.gd`
+## `MmMapImport.wire` (game/mm_map_import.gd)
 
 - Maps handed to Murder Mystery outside the game (drag, drop or `--map-path=`), through gs-map's GSMapDropIntake. Maps handed to Murder Mystery outside the game: a map document (`.json` of kind `murder_map`, or another game's it imports) or a folder holding some, dragged onto the window, dropped on the executable or named by `--map-path=<path>`, through gs-map's GSMapDropIntake (API 30). Solo only: each document is checked as the catalogue checks one ([method MmMapDoc.parse_json]), copied to `user://maps/<id>.json` (read on every start) and joins the open catalogue at once, so M offers it. Anything else (a converted BSP folder, a zip, a text file) is refused out loud with what the game takes. A shared document acceptor in gs-map would replace this file (nightly map-drop-games-1).
 

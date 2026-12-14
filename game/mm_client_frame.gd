@@ -50,7 +50,7 @@ func _ready() -> void:
 	_build_chat()
 	_build_audio()
 	_build_settings()
-	map_drop = MmMapDrop.attach(self, game, _say_drop)
+	_build_map_import()
 
 	if _offline:
 		_start_offline()
@@ -155,7 +155,17 @@ func _physics_process(delta: float) -> void:
 		bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), move)
 
 
-## One line about a dropped map, in the console (MmMapDrop).
+## Map import (gs-map's GSMapImport): a drop on the window or the executable, `--map-path=`, and an "Import a map" row in the
+## settings menu. No converted (BSP) maps: this game plays its own map documents (MmMapImport.wire).
+func _build_map_import() -> void:
+	map_import = GSMapImport.install(self, false)
+	MmMapImport.wire(game.catalogue, map_import, func() -> bool: return game.authoritative)
+	map_import.said.connect(_say_drop)
+	if settings != null:
+		var _row := GSMapImport.add_menu_row(settings.menu, map_import)
+
+
+## One line about a dropped map, in the console (GSMapImport).
 func _say_drop(line: String) -> void:
 	if chat != null:
 		chat.notice(line)

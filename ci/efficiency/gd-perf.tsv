@@ -182,7 +182,6 @@ game/mm_client_board.gd::board_snapshot::alloc	3
 game/mm_client_board.gd::board_snapshot::untyped_array	2
 game/mm_client_build.gd::_bind_bot_console::untyped_array	2
 game/mm_client_events.gd::_killcam_frame::alloc	1
-game/mm_client_frame.gd::_say_drop::string_build	1
 game/mm_client_netcode.gd::_bot_name::alloc	1
 game/mm_client_netcode.gd::_bot_name::untyped_array	1
 game/mm_client_netcode.gd::_hear_the_world::string_build	1
@@ -378,19 +377,6 @@ game/mm_map_doc.gd::validate::alloc	3
 game/mm_map_doc.gd::validate::dynamic_call	3
 game/mm_map_doc.gd::validate::string_build	12
 game/mm_map_doc.gd::validate::untyped_array	1
-game/mm_map_drop.gd::_is_document::dynamic_call	1
-game/mm_map_drop.gd::_is_document::string_build	1
-game/mm_map_drop.gd::accept::alloc	7
-game/mm_map_drop.gd::accept::dynamic_call	4
-game/mm_map_drop.gd::accept::string_build	6
-game/mm_map_drop.gd::accept::untyped_array	2
-game/mm_map_drop.gd::lines::alloc	1
-game/mm_map_drop.gd::lines::dynamic_call	1
-game/mm_map_drop.gd::lines::string_build	1
-game/mm_map_drop.gd::lines::untyped_array	1
-game/mm_map_drop.gd::make::alloc	1
-game/mm_map_drop.gd::make::dynamic_call	6
-game/mm_map_drop.gd::make::string_build	1
 game/mm_materials.gd::<members>::untyped_array	2
 game/mm_materials.gd::_bricks::alloc	1
 game/mm_materials.gd::_brushed::alloc	1
