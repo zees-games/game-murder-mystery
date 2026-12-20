@@ -99,7 +99,7 @@ func spawn(side: String, seat: int) -> Array[Variant]:
 func spawn_batch(side: String, count: int, rules: GSSpawnRules, offset: int) -> Array:
 	var list: Array = (doc.get("spawns", {}) as Dictionary).get(side, [])  # perf-lint: allow dynamic_call (doc is GSMapBoxWorld's Dictionary)
 	if spawn_model != null:
-		var edited := MmSpawnEdit.doc_list(spawn_model, String(id()))
+		var edited := MmSpawnEdit.make_doc_list(spawn_model, String(id()))
 		list = edited if not edited.is_empty() else list
 	var out: Array = []
 

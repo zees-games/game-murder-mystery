@@ -15,7 +15,7 @@ static func make_model(game: Node) -> GSGameMapEditSpawns:
 
 
 ## The doc-shaped list (`{at, yaw}` each) of the model's points for [param map_id]; empty when the map has none.
-static func doc_list(model: GSGameMapEditSpawns, map_id: String) -> Array[Variant]:
+static func make_doc_list(model: GSGameMapEditSpawns, map_id: String) -> Array[Variant]:
 	var out: Array[Variant] = []
 	for point: Dictionary in model.spawn_list(TEAM, map_id):
 		var pos: Vector3 = point["pos"]
