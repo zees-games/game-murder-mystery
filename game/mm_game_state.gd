@@ -8,6 +8,7 @@ const MmCatalogue := preload("mm_catalogue.gd")
 const MmConfig := preload("mm_config.gd")
 const MmFlashlight := preload("mm_flashlight.gd")
 const MmMap := preload("mm_map.gd")
+const MmSpawnEdit := preload("mm_spawn_edit.gd")
 const MmTouch := preload("mm_touch.gd")
 const MmMapDoc := preload("mm_map_doc.gd")
 const MmPaths := preload("mm_paths.gd")
@@ -145,6 +146,9 @@ signal achievement_earned(player_id: StringName, title: String, points: int)
 @export var draw_world: bool = false
 
 var map: MmMap = null
+
+## The F9 spawn edits over [member map] (gs-game), kept across map changes.
+var spawn_model: GSGameMapEditSpawns = null
 var catalogue: MmCatalogue = null
 var props_catalogue: MmProps = null
 var combat: GSCombatManager = null

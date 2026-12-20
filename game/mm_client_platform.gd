@@ -27,7 +27,7 @@ func _add_noblock_and_workbench() -> void:
 	if game.flashlight_binder != null:
 		for set: GSProfileSet in game.flashlight_binder.profile_sets():
 			wb.add_set(set, "Flashlight")
-	add_child(wb)
+	MmSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start()
 	GSLog.result(CHANNEL, "the workbench", started)
 	if started.ok and game.config_binder != null:
@@ -116,7 +116,7 @@ func _start_remote_workbench() -> void:
 	if game.config_binder != null:
 		for set: GSProfileSet in game.config_binder.profile_sets():
 			wb.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
-	add_child(wb)
+	MmSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start(game.ensure_runtime())
 	GSLog.result(CHANNEL, "the remote workbench", started)
 	if not started.ok:

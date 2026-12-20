@@ -3,6 +3,7 @@ extends GSMapBoxWorld
 const MmMapDoc := preload("mm_map_doc.gd")
 const MmMaterials := preload("mm_materials.gd")
 const MmDoors := preload("mm_doors.gd")
+const MmSpawnEdit := preload("mm_spawn_edit.gd")
 
 ## A murder-mystery map: gs-map's [GSMapBoxWorld] (the boxes, furniture, lamps and sky, the same collision on every
 ## machine) with this game's materials, doors, toys, weather and spawns spread by gs-spawn.
@@ -21,6 +22,9 @@ var doors: MmDoors = null
 ## The map's toys (gs-props' [GSPropBodyBox]): a loose one (ball, barrel) on `toy`, which people walk through and push
 ## (`MmGame._advance_toys`); one somebody stands on on `prop`; footprints on `footprint`. Set up by the game before it builds.
 var toys: GSPropBodyBox = null
+
+## The F9 spawn edits (gs-game), set by the game; null keeps the map document's own spawns.
+var spawn_model: GSGameMapEditSpawns = null
 
 ## The map's snow or rain (a gs-weather node), when its document has a `weather` block.
 var _weather: GSWeather = null
@@ -80,11 +84,23 @@ func _process(delta: float) -> void:
 		_weather.advance_with_camera(delta)
 
 
+## Where seat [param seat] of [param side] starts: the map's own spawns, with a saved F9 edit over them.
+func spawn(side: String, seat: int) -> Array[Variant]:
+	if spawn_model != null:
+		var edited := spawn_model.seat(MmSpawnEdit.TEAM, seat, String(id()))
+		if not edited.is_empty():
+			return edited
+	return super.spawn(side, seat)
+
+
 ## Starts for [param count] people at once, as `[position, yaw]` each, spread by [param rules] (gs-spawn). More people
 ## than spawns fall back to [method spawn]'s rings for the rest. [param offset] is the round's shuffle: the seat to
 ## start from, and the tick that varies the pick.
 func spawn_batch(side: String, count: int, rules: GSSpawnRules, offset: int) -> Array:
 	var list: Array = (doc.get("spawns", {}) as Dictionary).get(side, [])  # perf-lint: allow dynamic_call (doc is GSMapBoxWorld's Dictionary)
+	if spawn_model != null:
+		var edited := MmSpawnEdit.doc_list(spawn_model, String(id()))
+		list = edited if not edited.is_empty() else list
 	var out: Array = []
 
 	if rules != null and not list.is_empty() and rules.strategies() != PackedStringArray(["map"]):

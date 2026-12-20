@@ -3,6 +3,7 @@ extends GSGameModule
 const MmNetBridge := preload("net/mm_net_bridge.gd")
 const MmServices := preload("mm_services.gd")
 const MmGame := preload("mm_game.gd")
+const MmSpawnEdit := preload("mm_spawn_edit.gd")
 const MmPlayer := preload("mm_player.gd")
 const MmAvatars := preload("mm_avatars.gd")
 const MmVote := preload("mm_vote.gd")
@@ -233,7 +234,7 @@ func _bind_config(world: MmGame) -> GSResult:
 	var ambient_set := GSGameWorkbench.cvar_set(console, MmAmbience.cvar_types(), AMBIENT_KIND)
 	if ambient_set != null:
 		workbench.add_set(ambient_set, "Ambience (mm_ambient*)")
-	add_child(workbench)
+	MmSpawnEdit.wire(world, workbench, self, false)
 	var started := workbench.start(world.ensure_runtime())
 	# Off until the owner sets sv_workbench_remote 1; then flagged admins edit from a client.
 	if started.ok and net != null:

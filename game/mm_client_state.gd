@@ -3,6 +3,7 @@ extends Node
 ## The constants, exports and state of [code]mm_client.gd[/code]. Path-based base, no class_name.
 
 const MmAudio := preload("mm_audio.gd")
+const MmSpawnEdit := preload("mm_spawn_edit.gd")
 const MmBindings := preload("mm_bindings.gd")
 const MmBlood := preload("mm_blood.gd")
 const MmFigure := preload("mm_figure.gd")
