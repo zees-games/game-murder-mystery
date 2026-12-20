@@ -3,6 +3,14 @@ extends "mm_client_board.gd"
 ## Settings, the workbench and the input block. Path-based base of [code]mm_client.gd[/code], no class_name.
 
 
+## No GSServer console offline: the bot rows and a restart run on the match itself.
+func _setup_solo_handlers(wb: GSGameWorkbench) -> void:
+	wb.solo_handlers = GSGameAdminActions.roster_bot_handlers(game, MmNetBridge.FIRST_BOT_SESSION, func(i: int) -> String: return GSBotNames.pick([], i, MmGame.BOT_NAMES))
+	wb.restart_round_fn = func(_args: Variant) -> GSResult:
+		game.start()
+		return GSResult.success("round restarted")
+
+
 ## gs-team's block rules followed from the server, and the F9 tuning panel where this process hosts the game.
 func _add_noblock_and_workbench() -> void:
 	if link != null:
@@ -12,11 +20,7 @@ func _add_noblock_and_workbench() -> void:
 	wb.name = "Workbench"
 	wb.lazy_panel = true
 	wb.listen_host_fn = func() -> bool: return true
-	# No GSServer console offline: the bot rows and a restart run on the match itself.
-	wb.solo_handlers = GSGameAdminActions.roster_bot_handlers(game, MmNetBridge.FIRST_BOT_SESSION, func(i: int) -> String: return GSBotNames.pick([], i, MmGame.BOT_NAMES))
-	wb.restart_round_fn = func(_args: Variant) -> GSResult:
-		game.start()
-		return GSResult.success("round restarted")
+	_setup_solo_handlers(wb)
 	workbench = wb
 	wb.config = {"enabled": false}
 	if game.config_binder != null:
