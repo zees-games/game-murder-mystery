@@ -401,10 +401,10 @@ func view_look() -> GSHumanoidLook:
 func _atlas() -> String:
 	var index := MmAvatars.skin_index(avatar)
 
-	if index < 0 or index >= MmFigure.ATLASES.size():
+	if index < 0:
 		index = MmAvatars.stock_index(player_id)
 
-	return str(MmFigure.ATLASES[index])
+	return MmAvatars.SKIN_ATLASES[index]
 
 
 func describe() -> Dictionary:
