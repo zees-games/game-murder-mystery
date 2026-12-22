@@ -5,7 +5,7 @@ extends "dedicated_tests.gd"
 ## played by nothing but the stand-ins the module seats itself; `headless_run` and `headless_net` cannot reach these.
 
 const SECTIONS := 16
-const CHECKS := 123
+const CHECKS := 124
 
 
 func _ready() -> void:

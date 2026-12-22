@@ -188,11 +188,19 @@ func _wire_progress(world: MmGame) -> void:
 			var _on := report.set_value("1")
 
 	world.achievement_earned.connect(func(id: StringName, title: String, points: int) -> void:
+		_file_app_points(MmNetBridge.session_of(id))
 		var peer_id: int = bridge.call("peer_for_player", MmNetBridge.session_of(id))
 
 		if peer_id > 0:
 			bridge.call("notice", peer_id, "Achievement: %s (+%d)" % [title, points])
 	)
+
+
+## One app-points event (`mm_achievement`) on the site; off until the operator configures app points.
+func _file_app_points(userid: int) -> void:
+	var session: GSClientSession = server.session_by_userid(userid) if server != null else null
+	if session != null:
+		var _r := report_points(session, "mm_achievement")
 
 
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:

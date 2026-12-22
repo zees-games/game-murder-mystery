@@ -347,13 +347,14 @@ func _test_loading_cover() -> void:
 
 	if seat[0] == null or roster == null or murderer == null:
 		for what in ["held as loading", "a stab", "a kill", "the murderer draw", "an operator's slay",
-				"the cover report", "the kill after", "bots and strangers", "leaving"]:
+				"the cover report", "the kill after", "the app points", "bots and strangers", "leaving"]:
 			_check(false, "%s (no runner joined)" % what)
 		link.disconnect_from_server("done")
 		side.queue_free()
 		_finished()
 		return
 
+	_check_app_points(seat[0].userid, StringName("u%d" % seat[0].userid))
 	await _cover_checks(link, roster, murderer, seat[0].userid)
 	side.queue_free()
 	_finished()
@@ -523,3 +524,26 @@ func _test_no_message_preloads_itself() -> void:
 
 	_check(offenders.is_empty(), "no message preloads itself", ", ".join(offenders))
 	_finished()
+
+
+## An achievement files one `mm_achievement` app-points event under the player's platform key.
+func _check_app_points(userid: int, player_id: StringName) -> void:
+	var module := _module()
+	var session: Variant = server.session_by_userid(userid)
+	var spy := GDScript.new()
+	spy.source_code = "extends Node\nvar calls: Array = []\nfunc report(key, event_key, count, _meta):\n\tcalls.append([key, event_key, count])\n\treturn null\n"
+	var _built := spy.reload()
+	var who := GDScript.new()
+	who.source_code = "extends RefCounted\nvar claims := {\"scoped_key\": \"scoped-test\"}\n"
+	var _named := who.reload()
+	var reporter: Node = spy.new()
+	var was_points: Variant = module.get("points")
+	var was_identity: Variant = session.identity
+	module.set("points", reporter)
+	session.identity = who.new()
+	game.achievement_earned.emit(player_id, "Test", 1)
+	_check(reporter.get("calls") == [["scoped-test", "mm_achievement", 1]], "an achievement files an app-points event",
+		str(reporter.get("calls")))
+	session.identity = was_identity
+	module.set("points", was_points)
+	reporter.free()
