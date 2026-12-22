@@ -1,0 +1,46 @@
+{
+	"format": "gs-leaderboard-defs",
+	"version": 1,
+	"boards": [
+		{
+			"key": "mm.rounds_won",
+			"scope": {},
+			"name": "Most rounds won",
+			"description": "Rounds won in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "rounds",
+			"visible": true
+		},
+		{
+			"key": "mm.murderer_wins",
+			"scope": {},
+			"name": "Deadliest murderer",
+			"description": "Rounds won as the murderer in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "rounds",
+			"visible": true
+		},
+		{
+			"key": "mm.heroics",
+			"scope": {},
+			"name": "Town hero",
+			"description": "Murderers shot in one visit.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "murderers",
+			"visible": true
+		},
+		{
+			"key": "mm.best_round_kills",
+			"scope": {},
+			"name": "Bloodiest round",
+			"description": "Most kills in a single round.",
+			"kind": "SCORE",
+			"decimals": 0,
+			"unit": "kills",
+			"visible": true
+		}
+	]
+}

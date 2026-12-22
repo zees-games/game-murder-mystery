@@ -76,6 +76,22 @@ static func schema() -> GSStatsSchema:
 	return out
 
 
+## The site boards over these numbers. Each holds a person's best visit; bots and people with no durable key are on none.
+const BOARD_ROWS := [
+	{"key": "mm.rounds_won", "stat": ROUNDS_WON, "name": "Most rounds won", "description": "Rounds won in one visit.", "unit": "rounds"},
+	{"key": "mm.murderer_wins", "stat": MURDERER_WINS, "name": "Deadliest murderer", "description": "Rounds won as the murderer in one visit.", "unit": "rounds"},
+	{"key": "mm.heroics", "stat": HEROICS, "name": "Town hero", "description": "Murderers shot in one visit.", "unit": "murderers"},
+	{"key": "mm.best_round_kills", "stat": BEST_ROUND_KILLS, "name": "Bloodiest round", "description": "Most kills in a single round.", "unit": "kills"},
+]
+# By path: a gs-stats from before boards has no such file.
+const BOARDS_SCRIPT := "res://addons/gs_stats/runtime/gs_stats_boards.gd"
+
+
+## For gs-leaderboard's export_site_defs; null without the addons.
+static func boards() -> Variant:
+	return load(BOARDS_SCRIPT).definitions(BOARD_ROWS) if ResourceLoader.exists(BOARDS_SCRIPT) else null
+
+
 ## What a player can earn, as rules over [method schema]'s numbers. [b]Every stat read here is one [method schema]
 ## declares and this file records[/b]: an achievement over a stat nothing reports never unlocks and nothing errors.
 ## The suite checks it both ways.
@@ -141,6 +157,10 @@ func _label() -> String:
 
 func _make_schema() -> GSStatsSchema:
 	return schema()
+
+
+func _board_rows() -> Variant:
+	return BOARD_ROWS
 
 
 func _make_catalogue() -> Object:
