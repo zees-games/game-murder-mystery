@@ -1,5 +1,7 @@
 extends "dedicated_more.gd"
 
+const MmBotsPeople := preload("../game/mm_bots_people.gd")
+
 
 ## maps.yml on the live module: a map outside the active rotation stays installed and is never
 ## drawn or balloted; a rotation switch takes effect; a renamed command exists; no file changes
@@ -182,6 +184,18 @@ func _test_the_module_loads() -> void:
 	_finished()
 
 
+## `mm_native_people` is on by default, and setting it moves the bots' own switch.
+func _native_people_cvar() -> void:
+	var people := server.console.find_cvar("mm_native_people")
+	_check(people != null and people.get_string() == "1" and MmBotsPeople.native_people, "mm_native_people is 1 by default")
+	if people == null:
+		return
+	people.set_value("0")
+	_check(not MmBotsPeople.native_people, "mm_native_people 0 puts the bots' people loops in script")
+	people.set_value("1")
+	_check(MmBotsPeople.native_people, "and 1 puts them back in gs-sim")
+
+
 ## Config cvars, the workbench's sync into a hand-written cvar, and gs-team's block rules through gs-game's GSGameNoblock.
 func _noblock_and_config(module: GSModule) -> void:
 	var teamblock := server.console.find_cvar("mp_teamblock")
@@ -190,6 +204,7 @@ func _noblock_and_config(module: GSModule) -> void:
 		"mp_teamblock is 0 and mp_enemyblock is 1 by default")
 	_check(server.console.has_name("mm_hit_radius") and server.console.has_name("mm_bot_witness_range") and server.console.has_name("mm_death_cam_seconds"),
 		"config fields with no hand-written cvar are mm_ cvars")
+	_native_people_cvar()
 	_check(module.get("workbench") != null, "the module hosts the workbench")
 	game.config.gun_cooldown = 4.5
 	module.call("_on_config_field", "gun_cooldown", 4.5, "workbench")
