@@ -187,6 +187,9 @@ func _wire_progress(world: MmGame) -> void:
 		if world.config.report_progress and report.get_string() != "1":
 			var _on := report.set_value("1")
 
+	if world.match_node != null:
+		var _points := world.match_node.round_ended.connect(_report_round_points)
+
 	world.achievement_earned.connect(func(id: StringName, title: String, points: int) -> void:
 		_file_app_points(MmNetBridge.session_of(id))
 		var peer_id: int = bridge.call("peer_for_player", MmNetBridge.session_of(id))
@@ -194,6 +197,16 @@ func _wire_progress(world: MmGame) -> void:
 		if peer_id > 0:
 			bridge.call("notice", peer_id, "Achievement: %s (+%d)" % [title, points])
 	)
+
+
+## App points for a finished round (`round_played`), one per seated player; an abandoned round pays nobody.
+func _report_round_points(_number: int, _winner: int, outcome: int) -> void:
+	if outcome == GSMatchRules.Outcome.ABANDONED or roster == null:
+		return
+	for userid: int in roster.joined:
+		var session := roster.session_of(userid)
+		if session != null:
+			var _r := report_points(session, "round_played", 1, {"humans": roster.joined.size()})
 
 
 ## One app-points event (`mm_achievement`) on the site; off until the operator configures app points.
