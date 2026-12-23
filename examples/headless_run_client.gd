@@ -50,6 +50,10 @@ func _test_the_client() -> void:
 	tab.pressed = false
 	((client.get("settings") as Node).get("menu") as GSMenu).handle_event(tab)
 
+	# The shared interactive board: right button, profile click on a player but not a bot, row menu.
+	var probe: Dictionary = await GSMenuScoreboardProbe.run(board, get_tree())
+	_check(bool(probe.get("ok", false)), "the board goes interactive, a click opens a player's profile and a right click gives a menu", str(probe))
+
 	var world: MmGame = client.get("game")
 	var hud: Node = client.get("hud")
 	await _client_knife(client, world, hud, platform)
