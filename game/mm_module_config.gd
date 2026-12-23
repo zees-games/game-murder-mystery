@@ -9,6 +9,10 @@ const MmAvatars := preload("mm_avatars.gd")
 const MmVote := preload("mm_vote.gd")
 const MmMapConfig := preload("mm_map_config.gd")
 const MmAmbience := preload("mm_ambience.gd")
+const MmBotsPeople := preload("mm_bots_people.gd")
+## gs-game's runtime switches to the script path, and the API level whose `register_one` binds a game's own row.
+const NATIVE_CVARS := "res://addons/gs_game/runtime/gs_game_native_cvars.gd"
+const NATIVE_CVARS_LEVEL := 64
 ## The workbench kind of the ambience cvar set (saved to cfg/.../ambience/server.yml).
 const AMBIENT_KIND := "ambience"
 ## The drawn ballot's notice topic. The client shell draws one menu per topic.
@@ -104,6 +108,20 @@ func _add_tunables(world: MmGame) -> void:
 		func(value: float) -> void: config.melee_cone = value)
 	_add_gun_tunables(world)
 	_add_blood_tunables(world)
+	_bind_native_switches()
+
+
+## This game's native switches ([member MmBotsPeople.NATIVE_SWITCHES]: `mm_native_people`) as cvars, bound the way gs-game binds
+## its shared ones: `GSGameNativeCvars.register_one`, gs-game API 64. Looked up by path, so a host on an older gs-game still
+## loads this module; the switch then stays on.
+func _bind_native_switches() -> void:
+	if GSAddonApi.build_level("gs_game") < NATIVE_CVARS_LEVEL:
+		return
+	var cvars := load(NATIVE_CVARS) as Script
+	if cvars == null:
+		return
+	for row: Array in MmBotsPeople.NATIVE_SWITCHES:
+		var _made: Variant = cvars.call(&"register_one", add_cvar, row, GSConVar.FLAG_ARCHIVE)  # perf-lint: allow dynamic_call once at load, by path for older hosts
 
 
 ## The draw, the gun and its drops.

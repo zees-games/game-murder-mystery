@@ -14,6 +14,10 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 - The bots' line of sight asked of gs-sim's `GSSimSightRay.clear_to` answers as `_clear_between(a, b, true)` does. The bots' line of sight ([code]_los[/code]) is asked of gs-sim's `GSSimSightRay.clear_to` when the library has it, and it must answer as the game's `_clear_between(a, b, true)` does: seeded rays over every map (some too short to cast, some from inside the furniture) give the same answer to the bit; [member MmBots.native_sight] off keeps the script; and a bot round with [member MmBots.sight_verify] on re-runs the script beside every live ray with no difference. With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
 
+## `examples/headless_native_people.gd`
+
+- The bots' step round each other and their nearest person ([member MmBots.native_people], gs-sim's `GSSimCrowdStep`) answer exactly as the script does. Seeded crowds (some dead, some watching, some on top of one another) are asked both ways on the practice house; then a whole bot round runs with [member MmBots.people_verify], the script beside every live answer; [member MmBots.native_people] off makes no table; and a game's own `_step_round_people` or `_nearest_to` is the one that runs with it on. The table is only read inside `drive`: a death asks for the nearest person after bodies have moved, so it is answered in script.
+
 ## `game/mm_catalogue.gd`
 
 - id -> the listing of a map: `name`, `blurb`, `author`, `props` (a count), `imported_from` and `thumbnail`. id -> the listing of a map: `name`, `blurb`, `author`, `props` (a count), `imported_from` and `thumbnail` when it has them. Not the document: a catalogue of every pack's maps held whole is a few hundred megabytes of nested arrays that only the map being played ever needs, so [method doc] reads one back from its file when it is built.

@@ -1,4 +1,4 @@
-extends "mm_bots_walk.gd"
+extends "mm_bots_people.gd"
 
 ## The stand-ins, by role on gs-bot's settings: murderers that stalk, gunners that hunt, bystanders that keep
 ## together. The map is surveyed once in `_prepare`. Nobody cheats: a bot knows another's weapon only by seeing it
@@ -78,6 +78,7 @@ func drive() -> void:
 		_prepare()
 
 	_sight_bind()
+	_people_bind(players)
 	_hear_steps(players)
 
 	for id: StringName in players:
@@ -125,6 +126,9 @@ func drive() -> void:
 			player.wants_use = not player.wants_use
 		else:
 			player.wants_use = _wants_door(player, command)
+
+	# The bodies move next: whoever asks after this (a death, a command) reads them live.
+	_people_ready = false
 
 	# Sounds older than a second are gone; deaths older than half a minute too.
 	var t := now()
@@ -198,13 +202,11 @@ func _watch(player: MmPlayer, state: Dictionary, players: Dictionary) -> void:
 
 	for id: StringName in players:
 		var other: MmPlayer = players[id]
-		if other == player or not other.is_alive() or other.watching:
-			continue
 		var armed := other.weapon_drawn
 		var bloody := other.blood > 0
 		if not armed and not bloody:
 			continue
-		if not _sees(player, other):
+		if other == player or not other.is_alive() or other.watching or not _sees(player, other):
 			continue
 		if armed:
 			if float(suspects.get(id, 0.0)) < 100.0:
@@ -245,20 +247,6 @@ func _say(player: MmPlayer, moment: StringName, name: String = "", always: bool 
 	if text != "":
 		counts["lines"] = int(counts["lines"]) + 1
 		game.call("bot_say", player.player_id, text)
-
-
-func _nearest_to(at: Vector3, skip: Array, players: Dictionary) -> MmPlayer:
-	var best: MmPlayer = null
-	var best_d := INF
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
-		if skip.has(id) or not other.is_alive() or other.watching:
-			continue
-		var d := other.controller.state.position.distance_to(at)
-		if d < best_d:
-			best_d = d
-			best = other
-	return best
 
 
 ## Each of [param people]'s position, read once: [method _crowd] and [method _pick_victim] compare every pair, and a
@@ -562,40 +550,6 @@ func _witnesses(player: MmPlayer, target: MmPlayer, players: Dictionary) -> int:
 	return count
 
 
-## Steps round anybody within a metre: people pass through people here, and a bot that walks
-## through somebody walks through their camera.
-func _step_round_people(player: MmPlayer, command: GSFpsCommand, players: Dictionary) -> void:
-	if command.move.length() < 0.1:
-		return
-	var at := player.controller.state.position
-	var yaw := deg_to_rad(command.yaw)
-	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var push := Vector3.ZERO
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
-		if other == player or not other.is_alive() or other.watching:
-			continue
-		var there := other.controller.state.position
-		var off := at - there
-		off.y = 0.0
-		var d := off.length()
-		if d < 1.1 and d > 0.001 and absf(at.y - there.y) < 1.5:
-			push += off / d * (1.1 - d)
-	if push == Vector3.ZERO:
-		return
-	var world := forward * command.move.y + right * command.move.x
-	# Aside, never back: two bots meeting in a doorway pushed each other back out of it, each
-	# pressing in again, and a bot stood in a park cabin's doorway for sixteen seconds
-	# (`headless_bots` round 28). People pass through people, so going on through is allowed.
-	var heading := world.normalized()
-	var against := push.dot(heading)
-	if against < 0.0:
-		push -= heading * against
-	world += push * 2.0
-	command.move = Vector2(world.dot(right), world.dot(forward)).limit_length(1.0)
-
-
 ## Opens a shut door it is walking into, and leaves open ones alone. Released between presses,
 ## so the game sees an edge.
 func _wants_door(player: MmPlayer, command: GSFpsCommand) -> bool:
@@ -619,6 +573,7 @@ func describe_lines() -> PackedStringArray:
 	var lines := PackedStringArray(["bots  %d places (%d open floor) in %.0f ms, %d links, annotated in %.0f ms%s" % [
 		spots.size(), sweep.size(), survey_ms, links_used, annotate_ms, " (cached)" if annotate_cached else ""]])
 	lines.append("  did   %s" % str(counts))
+	lines.append("  people native steps %d, nearest %d" % [native_steps, native_nearest])
 	lines.append_array(nav.describe_lines())
 	for id: StringName in _state:
 		var s: Dictionary = _state[id]

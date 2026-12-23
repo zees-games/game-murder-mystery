@@ -28,14 +28,12 @@ game/mm_bots.gd::_loiter::alloc	1
 game/mm_bots.gd::_loiter::untyped_array	1
 game/mm_bots.gd::_murder::dynamic_call	4
 game/mm_bots.gd::_murder::untyped_array	1
-game/mm_bots.gd::_nearest_to::untyped_array	1
 game/mm_bots.gd::_others::alloc	1
 game/mm_bots.gd::_others::dynamic_call	1
 game/mm_bots.gd::_others::untyped_array	1
 game/mm_bots.gd::_pick_victim::untyped_array	1
 game/mm_bots.gd::_put_away::untyped_array	1
 game/mm_bots.gd::_say::dynamic_call	2
-game/mm_bots.gd::_step_round_people::untyped_array	1
 game/mm_bots.gd::_suspect::untyped_array	2
 game/mm_bots.gd::_top_suspect::alloc	1
 game/mm_bots.gd::_top_suspect::untyped_array	2
@@ -148,8 +146,6 @@ game/mm_catalogue.gd::_practice_toys::alloc	6
 game/mm_catalogue.gd::_practice_toys::untyped_array	1
 game/mm_catalogue.gd::_read_directory::alloc	1
 game/mm_catalogue.gd::add_directory::alloc	1
-game/mm_catalogue.gd::add_dropped::alloc	3
-game/mm_catalogue.gd::add_dropped::string_build	2
 game/mm_catalogue.gd::add_dropped::untyped_array	1
 game/mm_catalogue.gd::add_extra_directories::alloc	1
 game/mm_catalogue.gd::add_extra_directories::string_build	1
@@ -437,7 +433,6 @@ game/mm_module_vote.gd::_wire_vote_callbacks::untyped_array	2
 game/mm_module_vote.gd::_wire_vote_events::alloc	1
 game/mm_module_vote.gd::_wire_vote_events::string_build	1
 game/mm_module_vote.gd::describe::untyped_array	1
-game/mm_player.gd::_atlas::string_build	1
 game/mm_player.gd::describe::untyped_array	1
 game/mm_player.gd::present_body::alloc	1
 game/mm_progress.gd::<members>::untyped_array	2
