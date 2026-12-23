@@ -13,6 +13,7 @@ config_version=5
 config/name="Murder Mystery"
 config/description="Murder mystery. One player is secretly the murderer, one bystander has a gun, and everybody else has only their eyes. The murderer wins when nobody else is left; the bystanders win by shooting the murderer or outlasting the clock."
 run/main_scene="res://game/mm.tscn"
+run/main_scene.template="res://addons/gs_menu/launch/gs_native_start.tscn"
 config/features=PackedStringArray("4.7")
 config/icon="res://branding/icon.png"
 config/windows_native_icon="res://branding/icon.ico"
