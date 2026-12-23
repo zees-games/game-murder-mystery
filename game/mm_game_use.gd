@@ -3,6 +3,31 @@ extends "mm_game_world.gd"
 ## Doors, toys and the position trail of [code]mm_game.gd[/code]: what the use key and lag
 ## compensation read. Path-based base, no class_name.
 
+const MmNative := preload("mm_native.gd")
+
+## The lag compensation trail is kept by gs-sim's GSSimUnlagRing when its library is installed; off (cvar `mm_native_unlag`), with
+## no library or with a method of [constant TRAIL_HOOKS] overridden, the script keeps it.
+static var native_trail: bool = true
+## Keep the script's trail beside the native one, count and log every difference, and answer with the script's.
+static var trail_verify := OS.get_environment("MM_UNLAG_VERIFY") == "1"
+## Ticks recorded natively, always counted, and answers that differed under [member trail_verify].
+static var native_records := 0
+static var trail_differ := 0
+
+const TRAIL_HOOKS: PackedStringArray = ["_record_trail", "_record_trail_script", "unlag_position_at", "_unlag_position_at_script"]
+## A body further than this from its last tick was put there, not walked: its trail starts again.
+const TRAIL_CUT := 10.0
+
+var _trail_ring: Object = null
+var _trail_tried := false
+## gs-sim keeps whole-number ids; 0 is nobody.
+var _trail_keys: Dictionary[StringName, int] = {}
+var _trail_next := 0
+var _trail_ids := PackedInt64Array()
+var _trail_at := PackedVector3Array()
+var _trail_crouch := PackedFloat32Array()
+
+
 ## The flashlight config, made on first use.
 func flashlight_conf() -> GSFlashlightConfig:
 	if flashlight_config == null:
@@ -143,11 +168,60 @@ func apply_door(index: int, open: bool, flip: bool, tick: int) -> void:
 		map.doors.apply(index, open, flip, tick)
 
 
+## The trail's gs-sim ring for this tick, or null when the script keeps it: switched off, no library, or a game's own [constant TRAIL_HOOKS].
+func _trail_table() -> Object:
+	if not native_trail:
+		_trail_ring = null
+		_trail_tried = false
+		return null
+	if not _trail_tried:
+		_trail_tried = true
+		if GSSim.has(&"unlag") and not MmNative.overridden(self, "mm_game.gd", TRAIL_HOOKS, "position trail"):
+			var modules: Dictionary = GSSim.MODULES  # perf-lint: allow untyped_array (gs-sim's own table)
+			_trail_ring = ClassDB.instantiate(modules.get(&"unlag", &""))
+			_trail_ring.call(&"set_history", UNLAG_HISTORY)  # perf-lint: allow dynamic_call (once, when the ring is made)
+	return _trail_ring
+
+
 ## Every body's position for this tick, for [method unlag_position_at].
 func _record_trail() -> void:
+	var ring := _trail_table()
+	if ring == null:
+		_record_trail_script()
+		return
+	var many := players.size()
+	_trail_ids.resize(many)
+	_trail_at.resize(many)
+	_trail_crouch.resize(many)
+	var row := 0
 	for id: StringName in players:
 		var player: MmPlayer = players[id]
-		var ring: Array = _trail.get(id, [])
+		if not _trail_keys.has(id):
+			_trail_next += 1
+			_trail_keys[id] = _trail_next
+		_trail_ids[row] = _trail_keys[id]
+		_trail_at[row] = player.controller.state.position
+		row += 1
+	ring.call(&"record", _tick, _trail_ids, _trail_at, _trail_crouch, TRAIL_CUT)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	native_records += 1
+	if trail_verify:
+		_record_trail_script()
+
+
+## A body that left keeps no trail.
+func _forget_trail(id: StringName) -> void:
+	var _gone := _trail.erase(id)
+	if _trail_keys.has(id):
+		if _trail_ring != null:
+			_trail_ring.call(&"forget", _trail_keys[id])  # perf-lint: allow dynamic_call (once, when somebody leaves)
+		var _dropped := _trail_keys.erase(id)
+
+
+## [method _record_trail] in script: the specification, and the trail wherever gs-sim does not keep it.
+func _record_trail_script() -> void:
+	for id: StringName in players:
+		var player: MmPlayer = players[id]
+		var ring: Array = _trail.get(id, [])  # perf-lint: allow all (the script fallback; native runs it)
 
 		if ring.is_empty():
 			var positions := PackedVector3Array()
@@ -155,7 +229,7 @@ func _record_trail() -> void:
 			var ticks := PackedInt32Array()
 			ticks.resize(UNLAG_HISTORY)
 			ticks.fill(-1)
-			ring = [positions, ticks]
+			ring = [positions, ticks]  # perf-lint: allow alloc (the script fallback; native runs it)
 
 		# Packed arrays are values: taken out, written, put back.
 		var positions: PackedVector3Array = ring[0]
@@ -166,7 +240,7 @@ func _record_trail() -> void:
 
 		# A respawn or a fall is a teleport: rewinding across it would stand a body where it
 		# died, so the trail starts again from here.
-		if ticks[before] == _tick - 1 and positions[before].distance_to(here) > 10.0:
+		if ticks[before] == _tick - 1 and positions[before].distance_to(here) > TRAIL_CUT:
 			ticks.fill(-1)
 
 		positions[slot] = here
@@ -178,7 +252,21 @@ func _record_trail() -> void:
 
 ## Where [param id] was at [param at] (a fractional tick), or null when the trail does not reach.
 func unlag_position_at(id: StringName, at: float) -> Variant:
-	var ring: Array = _trail.get(id, [])
+	if _trail_ring == null:
+		return _unlag_position_at_script(id, at)
+	var there: Variant = _trail_ring.call(&"position_at", _trail_keys.get(id, 0), at)  # perf-lint: allow dynamic_call (gs-sim is asked by name; once a body a shot)
+	if trail_verify:
+		var want: Variant = _unlag_position_at_script(id, at)
+		if there != want:
+			trail_differ += 1
+			push_error("MmGame.unlag_position_at: native %s, script %s (%s at %s)" % [there, want, id, at])  # perf-lint: allow string_build (trail_verify only)
+			return want
+	return there
+
+
+## [method unlag_position_at] in script: the specification, and the answer wherever gs-sim does not keep the trail.
+func _unlag_position_at_script(id: StringName, at: float) -> Variant:
+	var ring: Array = _trail.get(id, [])  # perf-lint: allow all (the script fallback; native runs it)
 
 	if ring.is_empty():
 		return null

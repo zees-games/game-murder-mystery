@@ -685,6 +685,7 @@ game/mm_map.gd
 game/mm_map_doc.gd
 game/mm_map_drop.gd
 game/mm_materials.gd
+game/mm_native.gd
 game/mm_paths.gd
 game/mm_player.gd
 game/mm_progress.gd

@@ -5,6 +5,21 @@ extends "mm_bots_state.gd"
 
 const MmDoors := preload("mm_doors.gd")
 const MmMapDoc := preload("mm_map_doc.gd")
+const MmNative := preload("mm_native.gd")
+
+## The bots' walk (next corner, the way round a door's panel, the nearest open door) is asked of gs-sim when its library
+## has it; off (cvar [code]mm_native_walk[/code]), with no library or with a method below overridden, the script answers.
+static var native_walk := true
+## Ask the script beside every native answer, count and log every difference, and keep the script's.
+static var walk_verify := OS.get_environment("MM_WALK_VERIFY") == "1"
+static var walk_checked := 0
+static var walk_differ := 0
+## The script methods the native door search answers for: a subclass that overrides one keeps the script.
+const DOOR_HOOKS: PackedStringArray = ["_open_door_index_near_script", "_door_on_level", "_door_table", "_find_detour_script",
+	"_write_detour"]
+var _doors_state: Object = null
+var _doors_tried := false
+var _doors_native := false
 
 ## [method _door_table]'s packed copy of the doors' middles, half heights and cull widths, and the list it was packed from.
 var _door_middles := PackedVector3Array()
@@ -219,10 +234,43 @@ func _open_door_index_near(at: Vector3, reach: float) -> int:
 	var doors: MmDoors = map.get("doors") if map != null else null
 	if doors == null:
 		return -1
+	var table := _doors_table(doors)
+	if table == null:
+		return _open_door_index_near_script(doors, at, reach)
+	var index: int = table.open_near(at, reach, int(game.get("_tick")))
+	return _walk_verified("_open_door_index_near", at, index, _open_door_index_near_script(doors, at, reach)) if walk_verify else index
+
+
+## The doors' native state with a bot's body set on it, or null for the script.
+func _doors_table(doors: MmDoors) -> Object:
+	if not native_walk:
+		return null
+	if not _doors_tried:
+		_doors_tried = true
+		_doors_native = not MmNative.overridden(self, "mm_bots_walk.gd", DOOR_HOOKS, "bot doors")
+	if not _doors_native:
+		return null
+	var state := doors.bound_state()
+	if state != null and state != _doors_state:
+		state.call(&"set_body", MmPlayer.BODY_RADIUS, MmPlayer.BODY_STEP + 0.1, MmPlayer.BODY_CROUCH, DETOUR_LOOK)  # perf-lint: allow dynamic_call (gs-sim is asked by name; once a door list)
+	_doors_state = state
+	return state
+
+
+## Counts one native answer against the script's, logs a difference, and gives back the script's.
+func _walk_verified(what: String, at: Vector3, native: Variant, want: Variant) -> Variant:
+	walk_checked += 1
+	if native != want:
+		walk_differ += 1
+		push_error("MmBots.%s at %s: native %s, script %s" % [what, at, native, want])  # perf-lint: allow string_build (walk_verify only)
+	return want
+
+
+func _open_door_index_near_script(doors: MmDoors, at: Vector3, reach: float) -> int:
 	_door_table(doors)
 	var best := -1
 	var nearest := reach
-	var tick := int(game.get("_tick"))
+	var tick := int(game.get("_tick"))  # perf-lint: allow dynamic_call (the script fallback; native runs it)
 	var below := MmPlayer.BODY_STEP + 0.1
 	for index in range(_door_middles.size()):
 		# The level and reach cull of [method _door_on_level] on the packed table first: most doors fail it.

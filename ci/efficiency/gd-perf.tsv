@@ -13,7 +13,6 @@ game/mm_avatars.gd::schema::string_build	1
 game/mm_bot_chat.gd::<members>::untyped_array	1
 game/mm_bot_chat.gd::line::alloc	1
 game/mm_bot_chat.gd::line::untyped_array	1
-game/mm_bots.gd::_crowd::untyped_array	1
 game/mm_bots.gd::_fetch_gun::dynamic_call	2
 game/mm_bots.gd::_fetch_gun::untyped_array	2
 game/mm_bots.gd::_flee::untyped_array	1
@@ -28,10 +27,6 @@ game/mm_bots.gd::_loiter::alloc	1
 game/mm_bots.gd::_loiter::untyped_array	1
 game/mm_bots.gd::_murder::dynamic_call	4
 game/mm_bots.gd::_murder::untyped_array	1
-game/mm_bots.gd::_others::alloc	1
-game/mm_bots.gd::_others::dynamic_call	1
-game/mm_bots.gd::_others::untyped_array	1
-game/mm_bots.gd::_pick_victim::untyped_array	1
 game/mm_bots.gd::_put_away::untyped_array	1
 game/mm_bots.gd::_say::dynamic_call	2
 game/mm_bots.gd::_suspect::untyped_array	2
@@ -40,7 +35,6 @@ game/mm_bots.gd::_top_suspect::untyped_array	2
 game/mm_bots.gd::_wants_door::dynamic_call	5
 game/mm_bots.gd::_watch::dynamic_call	2
 game/mm_bots.gd::_watch::untyped_array	2
-game/mm_bots.gd::_witnesses::untyped_array	1
 game/mm_bots.gd::describe::untyped_array	1
 game/mm_bots.gd::describe_lines::untyped_array	1
 game/mm_bots.gd::drive::dynamic_call	3
@@ -110,10 +104,9 @@ game/mm_bots_state.gd::_wander_place::untyped_array	1
 game/mm_bots_state.gd::dt::dynamic_call	1
 game/mm_bots_state.gd::now::dynamic_call	1
 game/mm_bots_walk.gd::_body_clear::alloc	1
-game/mm_bots_walk.gd::_body_clear::dynamic_call	1
 game/mm_bots_walk.gd::_body_clear::singleton_lookup	2
 game/mm_bots_walk.gd::_door_detour::alloc	6
-game/mm_bots_walk.gd::_door_detour::dynamic_call	7
+game/mm_bots_walk.gd::_door_detour::dynamic_call	2
 game/mm_bots_walk.gd::_door_detour::untyped_array	1
 game/mm_bots_walk.gd::_follow_detour::untyped_array	1
 game/mm_bots_walk.gd::_next_corner::untyped_array	1
@@ -224,8 +217,6 @@ game/mm_doors.gd::on_level::untyped_array	2
 game/mm_doors.gd::panel_ends::alloc	1
 game/mm_doors.gd::panel_ends::string_build	1
 game/mm_doors.gd::panel_ends::untyped_array	1
-game/mm_doors.gd::panel_transform::string_build	2
-game/mm_doors.gd::panel_transform::untyped_array	1
 game/mm_doors.gd::toggle::alloc	1
 game/mm_figure.gd::describe::untyped_array	1
 game/mm_flashlight.gd::starts_on::alloc	1
@@ -280,12 +271,8 @@ game/mm_game_use.gd::_carry::alloc	1
 game/mm_game_use.gd::_carry::untyped_array	1
 game/mm_game_use.gd::_launch::alloc	1
 game/mm_game_use.gd::_launch::untyped_array	1
-game/mm_game_use.gd::_record_trail::alloc	2
-game/mm_game_use.gd::_record_trail::untyped_array	1
 game/mm_game_use.gd::toggle_flashlight::dynamic_call	1
 game/mm_game_use.gd::toggle_flashlight::string_build	1
-game/mm_game_use.gd::unlag_position_at::alloc	1
-game/mm_game_use.gd::unlag_position_at::untyped_array	1
 game/mm_game_use.gd::use_door::alloc	1
 game/mm_game_use.gd::use_door::emit_in_loop	1
 game/mm_game_use.gd::use_door::string_build	1

@@ -3,6 +3,18 @@ extends "mm_bots_doors.gd"
 ## The walk of [code]mm_bots.gd[/code]: along the mesh, round a door's panel, out of a pocket. Path-based
 ## base, no class_name.
 
+## The script methods the native corner walk answers for: a subclass that overrides one keeps the script.
+const CORNER_HOOKS: PackedStringArray = ["_next_corner_script", "_pass_within", "_body_clear", "_body_mask", "_door_rids"]
+## A corner is passed only by a body within this much height of it.
+const CORNER_LEVEL := 0.9
+
+var _corner_ray: Variant = null
+var _corner_walker: Variant = null
+var _corner_tried := false
+var _corner_ready := false
+## What [method _find_detour] found: [method _write_detour]'s five points.
+var _detour_points := PackedVector3Array()
+
 ## Walks [param player] along the mesh to [param goal]. Returns true when there.
 func _walk_to(player: MmPlayer, command: GSFpsCommand, state: Dictionary, goal: Vector3, sprint: bool, look: bool = true, chaser: bool = false) -> bool:
 	# For the soak: a bot that did not ask to walk this tick (a murderer holding still within
@@ -201,26 +213,68 @@ func _off_mesh_start(state: Dictionary, at: Vector3, goal: Vector3, path: Packed
 ## no floor round its edge.
 func _door_detour(at: Vector3, corner: Vector3, chaser: bool = false) -> Array:
 	var map: Node3D = game.get("map")
-	var doors: Object = map.get("doors") if map != null else null
-	var none := [-1, PackedVector3Array()]
-	if doors == null or int(doors.call("count")) == 0:
-		return none
+	var doors: MmDoors = map.get("doors") if map != null else null
+	var empty := PackedVector3Array()
+	if doors == null or doors.count() == 0:
+		return [-1, empty]
+	var index := _find_detour(doors, at, corner)
+	if index < 0:
+		return [-1, empty]
+	# Room past the free edge for a body: a gap narrower than a body (the edge near a wall)
+	# is no way round, and a bot tried it for a minute in a flat's corridor.
+	if not _los(_detour_points[2], _detour_points[3]):
+		return [index, empty]
+	# A chaser only: the gap between the free edge and a wall on the detour's side must take a
+	# body, or the first waypoint wedges it. A fleeing bot keeps the door-only result.
+	if chaser and not _los(_detour_points[2], _detour_points[4]):
+		return [index, empty]
+	var out := _detour_points.slice(0, 2)
+	if nav.is_ready():
+		for i in range(out.size()):
+			var floor_at := nav.closest(out[i])
+			if Vector2(floor_at.x - out[i].x, floor_at.z - out[i].z).length() > 0.45 or absf(floor_at.y - at.y) > MmPlayer.BODY_STEP + 0.1:
+				# No way round (the free edge is against a wall): the door, but no points.
+				return [index, empty]
+			out[i] = floor_at
+	return [index, out]
+
+
+## The door whose open panel the walk from [param at] to [param corner] crosses, or -1; how to go round it is in
+## [member _detour_points].
+func _find_detour(doors: MmDoors, at: Vector3, corner: Vector3) -> int:
+	var table := _doors_table(doors)
+	if table == null:
+		return _find_detour_script(doors, at, corner)
+	var index: int = table.detour(at, corner, int(game.get("_tick")))  # perf-lint: allow dynamic_call (one read a walking bot)
+	var points := PackedVector3Array()
+	if index >= 0:
+		points = table.detour_points()
+	if walk_verify:
+		var want := _find_detour_script(doors, at, corner)
+		if want >= 0:
+			_walk_verified("_find_detour points", at, points, _detour_points)
+		return _walk_verified("_find_detour", at, index, want)
+	_detour_points = points
+	return index
+
+
+func _find_detour_script(doors: MmDoors, at: Vector3, corner: Vector3) -> int:
 	var to := Vector2(corner.x - at.x, corner.z - at.z)
 	if to.length() < 0.05:
-		return none
+		return -1
 	var a := Vector2(at.x, at.z)
 	var heading := to.normalized()
 	var b := a + heading * minf(to.length(), DETOUR_LOOK)
 	var clear := MmPlayer.BODY_RADIUS + 0.08
-	var tick := int(game.get("_tick"))
+	var tick := int(game.get("_tick"))  # perf-lint: allow dynamic_call (the script fallback; native runs it)
 	# The swinging doors on this storey within reach, in document order (native when the library has it).
-	var swinging: PackedInt32Array = doors.call("near_swing", at, 3.5, MmPlayer.BODY_STEP + 0.1, MmPlayer.BODY_CROUCH)
+	var swinging := doors.near_swing(at, 3.5, MmPlayer.BODY_STEP + 0.1, MmPlayer.BODY_CROUCH)
 	for index in swinging:
-		var f: float = doors.call("fraction", index, tick)
+		var f := doors.fraction(index, tick)
 		# Shut or nearly: a doorway, the use key's business.
 		if f < 0.1:
 			continue
-		var ends: PackedVector3Array = doors.call("panel_ends", index, f)
+		var ends := doors.panel_ends(index, f)
 		var h := Vector2(ends[0].x, ends[0].z)
 		var e := Vector2(ends[1].x, ends[1].z)
 		var length := h.distance_to(e)
@@ -233,61 +287,88 @@ func _door_detour(at: Vector3, corner: Vector3, chaser: bool = false) -> Array:
 		# The panel is in the way only when the walk crosses it: the corner on its far side and the
 		# crossing on the panel itself, not at its hinge end (that is the doorway, and a body
 		# rubbing the frame slides past). Walking alongside it on the corner's own side is not.
-		var blocked := false
-		if signf(side_a) != signf(normal.dot(Vector2(corner.x, corner.z) - h)) and signf(side_a) != signf(side_b) \
-				and absf(side_a - side_b) > 0.001:
-			var cross := a + (b - a) * (side_a / (side_a - side_b))
-			var on := along.dot(cross - h)
-			blocked = on > 0.1 and on < length + clear
-		if not blocked:
+		if signf(side_a) == signf(normal.dot(Vector2(corner.x, corner.z) - h)) or signf(side_a) == signf(side_b) \
+				or absf(side_a - side_b) <= 0.001:
 			continue
-		var near := signf(side_a) if side_a != 0.0 else 1.0
-		var k := MmPlayer.BODY_RADIUS + 0.35
-		var first := e + along * k + normal * near * 0.3
-		# Past the tip by more than a body's radius: at 0.15 the line to this point passed 0.3 m from
-		# it for a chaser coming back out of the pocket behind the panel, and clipped it (hs_village's
-		# door 13, nine seconds against its free edge).
-		var second := e + along * (MmPlayer.BODY_RADIUS + 0.12) - normal * near * k
-		var out := PackedVector3Array([Vector3(first.x, at.y, first.y), Vector3(second.x, at.y, second.y)])
-		# Room past the free edge for a body: a gap narrower than a body (the edge near a wall)
-		# is no way round, and a bot tried it for a minute in a flat's corridor.
-		var waist := Vector3(0.0, 0.6, 0.0)
-		var edge := Vector3(e.x, at.y, e.y) + waist
-		if not _los(edge, edge + Vector3(along.x, 0.0, along.y) * (k + MmPlayer.BODY_RADIUS)):
-			return [index, PackedVector3Array()]
-		# A chaser only: the gap between the free edge and a wall on the detour's side must take a
-		# body, or the first waypoint wedges it. A fleeing bot keeps the door-only result.
-		if chaser:
-			var pinch := edge + Vector3(-along.y, 0.0, along.x) * near * -1.0 * (MmPlayer.BODY_RADIUS * 2.0 + 0.05)
-			if not _los(edge, pinch):
-				return [index, PackedVector3Array()]
-		if nav.is_ready():
-			for i in range(out.size()):
-				var floor_at := nav.closest(out[i])
-				if Vector2(floor_at.x - out[i].x, floor_at.z - out[i].z).length() > 0.45 or absf(floor_at.y - at.y) > MmPlayer.BODY_STEP + 0.1:
-					# No way round (the free edge is against a wall): the door, but no points.
-					return [index, PackedVector3Array()]
-				out[i] = floor_at
-		return [index, out]
-	return none
+		var cross := a + (b - a) * (side_a / (side_a - side_b))
+		var on := along.dot(cross - h)
+		if on > 0.1 and on < length + clear:
+			_write_detour(at, e, along, normal, signf(side_a) if side_a != 0.0 else 1.0)
+			return index
+	return -1
+
+
+## The way round a panel whose free edge is at [param e], for a walk on its [param near] side, into
+## [member _detour_points]: the two points to walk, the edge at a waist's height, and the ends of the two gaps a body
+## has to fit.
+func _write_detour(at: Vector3, e: Vector2, along: Vector2, normal: Vector2, near: float) -> void:
+	var k := MmPlayer.BODY_RADIUS + 0.35
+	var first := e + along * k + normal * near * 0.3
+	# Past the tip by more than a body's radius: at 0.15 the line to this point passed 0.3 m from
+	# it for a chaser coming back out of the pocket behind the panel, and clipped it (hs_village's
+	# door 13, nine seconds against its free edge).
+	var second := e + along * (MmPlayer.BODY_RADIUS + 0.12) - normal * near * k
+	var edge := Vector3(e.x, at.y, e.y) + Vector3(0.0, 0.6, 0.0)
+	_detour_points = PackedVector3Array([  # perf-lint: allow alloc (only with a panel in the way)
+		Vector3(first.x, at.y, first.y), Vector3(second.x, at.y, second.y), edge,
+		edge + Vector3(along.x, 0.0, along.y) * (k + MmPlayer.BODY_RADIUS),
+		edge + Vector3(-along.y, 0.0, along.x) * near * -1.0 * (MmPlayer.BODY_RADIUS * 2.0 + 0.05)])
 
 
 func _next_corner(state: Dictionary, at: Vector3) -> Vector3:
 	var path: PackedVector3Array = state["path"]
+	if path.is_empty():
+		return at
 	var corner: int = state["corner"]
+	if _corner_ready and native_walk:
+		var passed: int = _corner_walker.next_corner(path, corner, at)
+		corner = _walk_verified("_next_corner", at, passed, _next_corner_script(path, corner, at)) if walk_verify else passed
+	else:
+		corner = _next_corner_script(path, corner, at)
+	state["corner"] = corner
+	return path[mini(corner, path.size() - 1)]
+
+
+func _next_corner_script(path: PackedVector3Array, corner: int, at: Vector3) -> int:
 	# Passed when near it flat and on its level (a switchback stair's flight above is over its
 	# head). A sharp turn is passed only close to, or a bot cuts the corner into the jamb
 	# (`headless_bots` round 13).
 	while corner < path.size() - 1 and Vector2(path[corner].x - at.x, path[corner].z - at.z).length() < _pass_within(path, corner) \
-			and absf(path[corner].y - at.y) < 0.9:
+			and absf(path[corner].y - at.y) < CORNER_LEVEL:
 		# Not until the way to the next one is open to a body: passed early, a bot turning round
 		# the end of a gallery's rail walked into the rail's end post and stood there thirteen
 		# seconds (`headless_bots` round 7, the manor's landing).
 		if Vector2(path[corner].x - at.x, path[corner].z - at.z).length() > CORNER_CLOSE and not _body_clear(at, path[corner + 1]):
 			break
 		corner += 1
-	state["corner"] = corner
-	return path[mini(corner, path.size() - 1)] if not path.is_empty() else at
+	return corner
+
+
+## Binds the native corner walk to this tick's world, or leaves the script answering. Each tick, before any bot asks.
+func _corner_bind() -> void:
+	_corner_ready = false
+	if not native_walk:
+		return
+	if not _corner_tried:
+		_corner_tried = true
+		if GSSim.has(&"bot_walk") and GSSim.has(&"sight") and not MmNative.overridden(self, "mm_bots_walk.gd", CORNER_HOOKS, "bot corners"):
+			var modules: Dictionary = GSSim.MODULES  # perf-lint: allow untyped_array (once a match)
+			_corner_ray = ClassDB.instantiate(modules.get(&"sight", &""))
+			_corner_walker = ClassDB.instantiate(modules.get(&"bot_walk", &""))
+			_corner_walker.set_sight(_corner_ray)
+			_corner_walker.set_rules(MmPlayer.BODY_RADIUS, MmPlayer.BODY_STEP, CORNER_CLOSE, CORNER_LEVEL)
+	if _corner_walker == null:
+		return
+	var world := (game as Node3D).get_world_3d()  # perf-lint: allow singleton_lookup (once a tick)
+	var space := world.direct_space_state if world != null else null  # perf-lint: allow singleton_lookup (once a tick)
+	_corner_ray.bind(space, _body_mask(), _door_rids(), null, null, 0, Vector3.ZERO, 0.0, 0.0)  # perf-lint: allow dynamic_call (gs-sim's own bind; once a tick)
+	_corner_ready = true
+
+
+## What stops a walking body: walls and furniture.
+func _body_mask() -> int:
+	var physics: GSPhysicsLayout = game.get("physics")  # perf-lint: allow dynamic_call (one read a tick)
+	return physics.layer_mask(&"world") | physics.layer_mask(&"prop") if physics != null else 1
 
 
 ## Whether a body walking straight from [param at] to [param to] meets no wall or furniture at a
@@ -303,8 +384,7 @@ func _body_clear(at: Vector3, to: Vector3) -> bool:
 	if world == null:
 		return true
 	var space := world.direct_space_state
-	var physics: GSPhysicsLayout = game.get("physics")
-	var mask := physics.layer_mask(&"world") | physics.layer_mask(&"prop") if physics != null else 1
+	var mask := _body_mask()
 	var side := flat.normalized().cross(Vector3.UP) * MmPlayer.BODY_RADIUS
 	for height in [0.47, 0.97]:
 		var up := Vector3(0.0, height, 0.0)

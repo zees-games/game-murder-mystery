@@ -28,6 +28,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | `game/net/` | the codec (HELLO, MAP, ROLE, SHOT, GUN, DOOR, TOYS…), link, player behaviour, `mm_toy_net.gd`, the bridge |
 | `game/mm_client.gd`, `mm_hud.gd`, `mm_audio.gd`, `mm_figure.gd`, `mm_avatars.gd`, `mm_bindings.gd`, `mm_settings.gd`, `mm.tscn` | the client: first person, F5 for third; keys as gs-menu bindings; the Escape menu |
 | `game/mm_bots.gd`, `mm_bot_chat.gd` | the stand-ins by role on gs-bot and gs-npc-ai's annotations; their canned lines |
+| `game/mm_native.gd` | whether a subclass overrides a ported method (it then keeps the script); each gs-sim port sits beside its `_script` twin |
 | `props/`, `assets/props/`, `art-src/` | `kits.json`, the measured `catalogue.json` and `pieces.json`; vendored Kenney models (CC0), seventy-four furniture and nature ones rebuilt by `art-src/build_props.py` (stock copies in `art-src/base/`, `.gdignore`d; rerun it, then `measure_props.gd -- --check`) |
 | `maps/`, `maps_extra/` | links: `../murder-mystery-maps/maps`; `hide-n-seek`, `prop-hunt`, `playlot` to those games' map packs |
 | `examples/` | `headless_run`, `headless_maps`, `headless_bots`, `headless_net`, `dedicated` |

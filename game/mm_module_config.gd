@@ -111,7 +111,7 @@ func _add_tunables(world: MmGame) -> void:
 	_bind_native_switches()
 
 
-## This game's native switches ([member MmBotsPeople.NATIVE_SWITCHES]: `mm_native_people`) as cvars, bound the way gs-game binds
+## This game's native switches ([member MmBotsPeople.NATIVE_SWITCHES]: `mm_native_people` and its like) as cvars, bound the way gs-game binds
 ## its shared ones: `GSGameNativeCvars.register_one`, gs-game API 64. Looked up by path, so a host on an older gs-game still
 ## loads this module; the switch then stays on.
 func _bind_native_switches() -> void:

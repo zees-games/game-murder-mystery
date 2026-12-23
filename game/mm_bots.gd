@@ -4,9 +4,6 @@ extends "mm_bots_people.gd"
 ## together. The map is surveyed once in `_prepare`. Nobody cheats: a bot knows another's weapon only by seeing it
 ## drawn ([method _sees]), a death only by seeing or hearing it, a murderer only its fellow murderers.
 
-## [method _positions_of]'s reused answer.
-var _where := PackedVector3Array()
-
 
 ## A new round or map: every bot forgets what it was doing.
 func reset() -> void:
@@ -78,6 +75,7 @@ func drive() -> void:
 		_prepare()
 
 	_sight_bind()
+	_corner_bind()
 	_people_bind(players)
 	_hear_steps(players)
 
@@ -200,13 +198,11 @@ func _watch(player: MmPlayer, state: Dictionary, players: Dictionary) -> void:
 	if (int(game.get("_tick")) + hash(String(player.player_id))) % maxi(int(game.get("tick_rate")) / 4, 1) != 0:
 		return
 
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
+	for other in _marked(player, players):
+		var id := other.player_id
 		var armed := other.weapon_drawn
 		var bloody := other.blood > 0
-		if not armed and not bloody:
-			continue
-		if other == player or not other.is_alive() or other.watching or not _sees(player, other):
+		if not _sees(player, other):
 			continue
 		if armed:
 			if float(suspects.get(id, 0.0)) < 100.0:
@@ -247,28 +243,6 @@ func _say(player: MmPlayer, moment: StringName, name: String = "", always: bool 
 	if text != "":
 		counts["lines"] = int(counts["lines"]) + 1
 		game.call("bot_say", player.player_id, text)
-
-
-## Each of [param people]'s position, read once: [method _crowd] and [method _pick_victim] compare every pair, and a
-## [member GSFpsState.position] read is a script getter that builds the vector. The array is reused; the next call refills it.
-func _positions_of(people: Array[MmPlayer]) -> PackedVector3Array:
-	_where.resize(people.size())
-	for i in people.size():
-		_where[i] = people[i].controller.state.position
-	return _where
-
-
-## Living people other than [param player] (and other than the murderers, when [param innocent]).
-func _others(player: MmPlayer, players: Dictionary, innocent: bool = false) -> Array[MmPlayer]:
-	var out: Array[MmPlayer] = []
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
-		if other == player or not other.is_alive() or other.watching:
-			continue
-		if innocent and int(game.call("team_of", id)) == 2:
-			continue
-		out.append(other)
-	return out
 
 
 ## Keeps with the nearest knot of people, runs from what it saw, fetches a gun on the floor.
@@ -358,31 +332,6 @@ func _loiter(player: MmPlayer, command: GSFpsCommand, state: Dictionary, players
 		var near := _nearest_to(at, [player.player_id], players)
 		if near != null:
 			_look(player, command, near.eye_position())
-
-
-## The middle of the largest knot of living people this bot is not alone in, or INF.
-## A body counts if it is within 10 m of another; the knot is the one with the most.
-func _crowd(player: MmPlayer, players: Dictionary) -> Vector3:
-	var others := _others(player, players)
-	var best := Vector3.INF
-	var best_n := 0
-	var best_d := INF
-	var at := player.controller.state.position
-	var where := _positions_of(others)
-	for a in where.size():
-		var centre := Vector3.ZERO
-		var n := 0
-		for b in where.size():
-			if where[a].distance_to(where[b]) < 10.0:
-				centre += where[b]
-				n += 1
-		centre /= float(maxi(n, 1))
-		var d := centre.distance_to(at)
-		if n > best_n or (n == best_n and d < best_d):
-			best = centre
-			best_n = n
-			best_d = d
-	return best
 
 
 ## Hunts the most suspected; keeps with people otherwise.
@@ -510,46 +459,6 @@ func _put_away(player: MmPlayer, state: Dictionary) -> void:
 		state["holster"] = true
 
 
-## Somebody worth going after: alone, near, and the gunner most of all when alone too.
-func _pick_victim(player: MmPlayer, players: Dictionary, desperate: bool) -> MmPlayer:
-	var at := player.controller.state.position
-	var innocent := _others(player, players, true)
-	var best: MmPlayer = null
-	var best_cost := INF
-	var where := _positions_of(innocent)
-	for i in innocent.size():
-		var who := innocent[i]
-		var company := 0
-		for j in innocent.size():
-			if j != i and where[j].distance_to(where[i]) < ALONE:
-				company += 1
-		var cost := at.distance_to(where[i]) + 25.0 * float(company)
-		if who.has_gun:
-			cost -= 10.0
-		if not desperate and company > 1:
-			cost += 60.0
-		if cost < best_cost:
-			best_cost = cost
-			best = who
-	return best
-
-
-## How many living people other than [param player] and [param target] can see [param player]
-## now. A fellow murderer is not a witness.
-func _witnesses(player: MmPlayer, target: MmPlayer, players: Dictionary) -> int:
-	var count := 0
-	var at := player.controller.state.position
-	var reach := _cfg(&"bot_witness_range", WITNESS_RANGE)
-	for other: MmPlayer in _others(player, players, true):
-		if other == target:
-			continue
-		if other.controller.state.position.distance_to(at) > reach:
-			continue
-		if _los(other.eye_position(), player.eye_position()):
-			count += 1
-	return count
-
-
 ## Opens a shut door it is walking into, and leaves open ones alone. Released between presses,
 ## so the game sees an edge.
 func _wants_door(player: MmPlayer, command: GSFpsCommand) -> bool:
@@ -573,7 +482,7 @@ func describe_lines() -> PackedStringArray:
 	var lines := PackedStringArray(["bots  %d places (%d open floor) in %.0f ms, %d links, annotated in %.0f ms%s" % [
 		spots.size(), sweep.size(), survey_ms, links_used, annotate_ms, " (cached)" if annotate_cached else ""]])
 	lines.append("  did   %s" % str(counts))
-	lines.append("  people native steps %d, nearest %d" % [native_steps, native_nearest])
+	lines.append("  people native steps %d, nearest %d, company %d" % [native_steps, native_nearest, native_company])
 	lines.append_array(nav.describe_lines())
 	for id: StringName in _state:
 		var s: Dictionary = _state[id]

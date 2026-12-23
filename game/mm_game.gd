@@ -236,7 +236,7 @@ func remove_player(player_id: StringName) -> void:
 		combat.forget(player.entity_id)
 		var _closed := entities.close(player.entity_id, GSEntityTable.REASON_OWNER_LEFT)
 
-	var _gone := _trail.erase(player_id)
+	_forget_trail(player_id)
 
 	if match_node != null:
 		match_node.remove_player(String(player_id))

@@ -16,7 +16,7 @@ The longer reasoning that used to sit above code in the files below, kept here w
 
 ## `examples/headless_native_people.gd`
 
-- The bots' step round each other and their nearest person ([member MmBots.native_people], gs-sim's `GSSimCrowdStep`) answer exactly as the script does. Seeded crowds (some dead, some watching, some on top of one another) are asked both ways on the practice house; then a whole bot round runs with [member MmBots.people_verify], the script beside every live answer; [member MmBots.native_people] off makes no table; and a game's own `_step_round_people` or `_nearest_to` is the one that runs with it on. The table is only read inside `drive`: a death asks for the nearest person after bodies have moved, so it is answered in script.
+- The bots' step round each other and their nearest person ([member MmBots.native_people], gs-sim's `GSSimCrowdStep`) answer exactly as the script does. Seeded crowds (some dead, some watching, some on top of one another) are asked both ways on the practice house; then a whole bot round runs with [member MmBots.people_verify], the script beside every live answer; [member MmBots.native_people] off makes no table; and a game's own `_step_round_people` or `_nearest_to` is the one that runs with it on. The table is only read inside `drive`: a death asks for the nearest person after bodies have moved, so it is answered in script. The same table answers the largest group (`_crowd`), the murderer's choice (`_pick_victim`), who is watching (`_witnesses`) and whose weapon or blood is worth a look (`_marked`), counted in [member MmBots.native_company]; each keeps its `_script` twin, and an override of any of them wins (`game/mm_native.gd`).
 
 ## `game/mm_catalogue.gd`
 
