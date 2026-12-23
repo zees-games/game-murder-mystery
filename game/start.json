@@ -2,5 +2,8 @@
     "id": "game-murder-mystery",
     "name": "Murder Mystery",
     "settings": "murder",
-    "bots": 6
+    "bots": 6,
+	"server_scene": "res://scenes/mm_server.tscn",
+	"module": "res://game/mm_module.gd",
+	"max_players": 24
 }
