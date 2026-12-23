@@ -37,9 +37,8 @@ func _ready() -> void:
 		# The other games' packs, mounted beside this one's (see .gitignore's bootstrap links
 		# and MmCatalogue.add_extra_directories).
 		var _extra := catalogue.add_extra_directories(config.extra_map_directory)
-		# Solo in the client shell: the map packs it mounted for this game.
-		for root in solo_map_dirs("maps"):
-			var _added := catalogue.add_directory(root)
+		# With no server: the map packs on disk, and each one downloaded later.
+		GSGameMapPacks.follow(catalogue.add_directory, "maps", _maps_arrived)
 		var _rotation := load_rotation()
 		# Laid out now, not on the first round: a warmup on an empty world is
 		# indistinguishable from a map that failed to load.
@@ -51,14 +50,11 @@ func _ready() -> void:
 	GSLog.info(CHANNEL, "world ready", config.describe())
 
 
-## The `<pack>/<subdir>` map directories a host running this game without a server has mounted
-## (the client shell's Solo play), read as the module reads its server's. Empty elsewhere;
-## duck-typed, because a delivered game may not name a host's class.
-static func solo_map_dirs(subdir: String) -> PackedStringArray:
-	var host: Object = GSRegistry.get_service(SOLO_SERVICE)
-	if host == null or not host.has_method(&"map_dirs"):
-		return PackedStringArray()
-	return host.call(&"map_dirs", subdir)
+## A map pack finished downloading: it joins the rotation, and is laid out if there was nothing to play.
+func _maps_arrived() -> void:
+	var _rotation := load_rotation()
+	if map_doc.is_empty():
+		_lay_out_map()
 
 
 func _exit_tree() -> void:

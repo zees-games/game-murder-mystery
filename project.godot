@@ -45,4 +45,5 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [gamespice]
 
+maps/packs=PackedStringArray("gamemann/murder-mystery-maps")
 perf_game_id="murder-mystery"
