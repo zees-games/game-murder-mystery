@@ -61,7 +61,8 @@ func _store_items() -> void:
 	wearer.scene_fn = func(_row: Dictionary) -> GSResult: return GSResult.success(Node3D.new())
 	actions._wearers[0] = wearer
 	actions.worn[0] = PackedStringArray(["w1"])
-	actions.wearable_row_fn = func(_id: String) -> Dictionary: return {"id": "w1", "slot": "hat"}
+	var row := _kept_hat_row()
+	actions.wearable_row_fn = func(_id: String) -> Dictionary: return row
 	var hung := actions.wear(0)
 	_check(hung and _hat_on(person), "a bought hat hangs on the drawn person")
 	who.present_body(false, Vector3.ZERO, Color.ORANGE)
@@ -80,6 +81,22 @@ func _store_items() -> void:
 	actions.queue_free()
 	game.queue_free()
 	_finished += 1
+
+
+## gs-game only hangs a wearable whose model the content cache keeps, so keep the smallest glTF.
+func _kept_hat_row() -> Dictionary:
+	var json := '{"asset":{"version":"2.0"}} '.to_utf8_buffer()
+	var bytes := "glTF".to_utf8_buffer()
+	bytes.resize(20)
+	bytes.encode_u32(4, 2)
+	bytes.encode_u32(8, 20 + json.size())
+	bytes.encode_u32(12, json.size())
+	bytes.encode_u32(16, 0x4E4F534A)
+	bytes.append_array(json)
+	var row := {"id": "w1", "slot": "hat", "contentId": "wearable/1/1", "size": bytes.size(), "sha256": GSHash.sha256_bytes(bytes)}
+	var cache: RefCounted = (load("res://addons/gs_user_avatar/actions/gs_avatar_content_cache.gd") as GDScript).new()
+	var _stored: Variant = cache.call(&"store", row, bytes)
+	return row
 
 
 func _hat_on(person: GSHumanoidFigure) -> bool:
