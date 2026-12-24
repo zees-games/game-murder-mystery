@@ -438,7 +438,7 @@ func rounds_left_on_map() -> int:
 
 ## How long the grace lasts: the map's, under the server's.
 func grace_limit() -> float:
-	var asked := float(map_doc.get("grace_seconds", 0.0))
+	var asked := float(map_doc.get("grace_seconds", 0.0)) if not start_changes.has("mm_grace_seconds") else 0.0
 	return minf(asked, config.grace_seconds) if asked > 0.0 else config.grace_seconds
 
 
