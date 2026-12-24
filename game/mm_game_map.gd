@@ -20,7 +20,7 @@ func change_map_now(id: StringName) -> GSResult:
 
 ## True while the start menu's choice waits to be laid out and can be.
 func _start_map_ready() -> bool:
-	return start_map_id != &"" and catalogue != null and catalogue.playable(config.map_ids).has(start_map_id)
+	return start_map_id != &"" and catalogue != null and catalogue.holds(start_map_id)
 
 
 func _lay_out_map() -> void:
@@ -36,7 +36,7 @@ func _lay_out_map() -> void:
 	if next_map_id != &"":
 		start_map_id = &""
 
-	if next_map_id != &"" and catalogue.playable(config.map_ids).has(next_map_id):
+	if next_map_id != &"" and catalogue.holds(next_map_id):
 		doc = catalogue.doc(next_map_id)
 
 	next_map_id = &""
