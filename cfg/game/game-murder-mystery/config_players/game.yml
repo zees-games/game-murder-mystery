@@ -19,3 +19,5 @@
 # max_entities_per_snapshot: 0
 #  [0.0..]
 # air_accelerate: 20.0
+# The server's movement ticks run in gs-sim; off is each controller's own tick.
+# native_player_walk: true

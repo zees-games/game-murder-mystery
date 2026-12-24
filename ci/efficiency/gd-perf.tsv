@@ -231,7 +231,6 @@ game/mm_game.gd::_step::dynamic_call	1
 game/mm_game.gd::describe::untyped_array	1
 game/mm_game.gd::grace_limit::dynamic_call	1
 game/mm_game.gd::remove_player::dynamic_call	1
-game/mm_game.gd::solo_map_dirs::dynamic_call	2
 game/mm_game.gd::start::alloc	1
 game/mm_game.gd::start::dynamic_call	1
 game/mm_game.gd::start::string_build	1

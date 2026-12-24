@@ -130,6 +130,9 @@ extends GSConfig
 
 @export_range(0.0, 200.0, 1.0, "or_greater") var air_accelerate: float = 20.0
 
+## The server's movement ticks run in gs-sim; off is each controller's own tick.
+@export var native_player_walk: bool = true
+
 # The maps
 
 @export_group("The maps")
