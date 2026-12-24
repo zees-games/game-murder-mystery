@@ -267,7 +267,7 @@ func start() -> void:
 	# builds the bridge after), and a map built before it is a map no client is ever sent.
 	var id := StringName(str(map_doc.get("id", "")))
 
-	if not map_doc.is_empty() and catalogue != null and catalogue.playable(config.map_ids).has(id):
+	if not _start_map_ready() and not map_doc.is_empty() and catalogue != null and catalogue.playable(config.map_ids).has(id):
 		var _rebuilt := build_map(map_doc)
 		_place_everybody()
 	else:

@@ -18,11 +18,23 @@ func change_map_now(id: StringName) -> GSResult:
 	return GSResult.success(id)
 
 
+## True while the start menu's choice waits to be laid out and can be.
+func _start_map_ready() -> bool:
+	return start_map_id != &"" and catalogue != null and catalogue.playable(config.map_ids).has(start_map_id)
+
+
 func _lay_out_map() -> void:
 	if catalogue == null:
 		return
 
 	var doc: Dictionary = {}
+
+	# What the start menu asked for, as soon as this session has it; a vote since then outranks it.
+	if next_map_id == &"" and _start_map_ready():
+		next_map_id = start_map_id
+
+	if next_map_id != &"":
+		start_map_id = &""
 
 	if next_map_id != &"" and catalogue.playable(config.map_ids).has(next_map_id):
 		doc = catalogue.doc(next_map_id)
