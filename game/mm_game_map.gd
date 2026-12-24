@@ -19,10 +19,12 @@ func change_map_now(id: StringName) -> GSResult:
 
 
 ## True while the start menu's choice waits to be laid out and can be.
+# hot-script: runs when a map is laid out, not per tick
 func _start_map_ready() -> bool:
 	return start_map_id != &"" and catalogue != null and catalogue.holds(start_map_id)
 
 
+# hot-script: runs when a map is laid out, not per tick
 func _lay_out_map() -> void:
 	if catalogue == null:
 		return

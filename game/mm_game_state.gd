@@ -327,12 +327,14 @@ func _drop_gun(_holder: MmPlayer, _at: Vector3) -> void:
 
 ## The map this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
 ## a GameSpice Game without the reader asks for none.
+# hot-script: read when a session opens, never per tick
 static func asked_start_map() -> StringName:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	return load(path).start_map() if ResourceLoader.exists(path) else &""
 
 
 ## The options the player changed in the start menu (a set of cvar names): a map's own value gives way to these.
+# hot-script: read when a session opens, never per tick
 static func asked_changes() -> Dictionary[String, bool]:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	var out: Dictionary[String, bool]

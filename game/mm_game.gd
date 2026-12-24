@@ -259,6 +259,7 @@ func remove_player(player_id: StringName) -> void:
 		_check_round()
 
 
+# hot-script: runs once, when the match starts
 func start() -> void:
 	if not authoritative:
 		return
