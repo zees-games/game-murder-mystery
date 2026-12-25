@@ -4,6 +4,9 @@ extends "mm_game_draw.gd"
 ## mm_game_state.gd; this is the round, the draw, the weapon and the gun. Roles are secret:
 ## [member sides] lives on the server (docs/design.md).
 
+## The gs_game level that has GSGameMapPacks.
+const MAP_PACKS_LEVEL := 100
+
 func _ready() -> void:
 	if config == null:
 		config = MmConfig.new()
@@ -37,8 +40,11 @@ func _ready() -> void:
 		# The other games' packs, mounted beside this one's (see .gitignore's bootstrap links
 		# and MmCatalogue.add_extra_directories).
 		var _extra := catalogue.add_extra_directories(config.extra_map_directory)
-		# With no server: the map packs on disk, and each one downloaded later.
-		GSGameMapPacks.follow(catalogue.add_directory, "maps", _maps_arrived)
+		# With no server: the map packs on disk, and each one downloaded later. Loaded by path, so this file
+		# still parses against the older gs_game that addons.lock pins.
+		if GSAddonApi.build_level("gs_game") >= MAP_PACKS_LEVEL:
+			var packs: GDScript = load("res://addons/gs_game/runtime/gs_game_map_packs.gd")
+			packs.call("follow", catalogue.add_directory, "maps", _maps_arrived)  # perf-lint: allow dynamic_call once at startup
 		var _rotation := load_rotation()
 		# Laid out now, not on the first round: a warmup on an empty world is
 		# indistinguishable from a map that failed to load.
