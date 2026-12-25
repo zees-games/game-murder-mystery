@@ -10,7 +10,7 @@ var _stomp_hulls: Array = []
 ## After everybody moved: a player who came down onto another's head hurts them (cvars `sv_stomp*`, off by
 ## default), and bounces. Server-side; a client sees the health arrive.
 func _resolve_stomps() -> void:
-	if not authoritative or not stomp.rules.enabled or combat == null or phase == Phase.IDLE:
+	if _pre_vy.is_empty() or not authoritative or not stomp.rules.enabled or combat == null or phase == Phase.IDLE:
 		return
 
 	_stomp_hulls.clear()

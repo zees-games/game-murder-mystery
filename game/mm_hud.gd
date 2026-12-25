@@ -294,10 +294,11 @@ func _draw_weapon_icon(role: StringName) -> void:
 func _draw_disc(role: StringName) -> void:
 	var shown := player != null and player.is_alive() and not player.watching and role != &""
 	_disc.visible = shown
-	_as.text = ""
-	_lock.text = ""
 
+	# Assigned once each: a Label reshapes its text on every change, so clearing first costs that every frame.
 	if not shown:
+		_as.text = ""
+		_lock.text = ""
 		return
 
 	var colour := BYSTANDER_COLOUR
@@ -307,14 +308,16 @@ func _draw_disc(role: StringName) -> void:
 			colour = MURDERER_COLOUR
 			letter = "M"
 			_as.text = "MURDERER"
+			var held := ""
 			if game.phase == MmGame.Phase.GRACE:
-				_lock.text = "your %s comes out when the grace ends" % game.weapon_name().to_lower()
+				held = "your %s comes out when the grace ends" % game.weapon_name().to_lower()
 			elif player.weapon_drawn:
-				_lock.text = "%s DRAWN — anybody who sees it knows" % game.weapon_name()
+				held = "%s DRAWN — anybody who sees it knows" % game.weapon_name()
 			else:
-				_lock.text = "%s put away" % game.weapon_name()
+				held = "%s put away" % game.weapon_name()
 			if player.blood > 0:
-				_lock.text += "   ·   blood shows (%d)" % player.blood
+				held += "   ·   blood shows (%d)" % player.blood
+			_lock.text = held
 		&"gunner":
 			colour = GUNNER_COLOUR
 			letter = "G"
@@ -374,9 +377,9 @@ func _draw_meter(role: StringName) -> void:
 	var shown := span > 0.0 and player != null and player.is_alive() and player.ready_in > 0.05
 	_meter_back.visible = shown
 	_meter_fill.visible = shown
-	_meter_label.text = ""
 
 	if not shown:
+		_meter_label.text = ""
 		return
 
 	var ready := 1.0 - clampf(player.ready_in / span, 0.0, 1.0)

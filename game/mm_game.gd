@@ -520,7 +520,10 @@ func _step(delta: float) -> void:
 		var player: MmPlayer = players[id]
 
 		if player.is_alive() and not player.watching:
-			_pre_vy[id] = player.controller.state.velocity.y
+			# Only a fall that can stomp is kept: nothing to resolve (and no hull list) on other ticks.
+			if stomp.rules.enabled and -player.controller.state.velocity.y >= stomp.rules.min_speed:
+				_pre_vy[id] = player.controller.state.velocity.y
+
 			if hull_view != null and body_rules.solid and body_rules.unlag:
 				step_against_view(id, _tick, player.simulate.bind(_tick, delta))
 			else:
@@ -542,10 +545,8 @@ func _step(delta: float) -> void:
 	if spectate != null:
 		spectate.advance(_tick)
 
-	if not sides_are_playable() and phase == Phase.IDLE:
-		return
-
-	match_node.tick(_tick)
+	if sides_are_playable() or phase != Phase.IDLE:
+		match_node.tick(_tick)
 
 
 ## A fall below the map is not the end of anybody: they start again at a spawn point, with what
