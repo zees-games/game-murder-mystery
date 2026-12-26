@@ -1,0 +1,23 @@
+{
+	"default": "alpha",
+	"maps": {
+		"mm_airbus": "alpha",
+		"mm_deco_mansion": "alpha",
+		"mm_factory_winter": "alpha",
+		"mm_functionalist_night": "alpha",
+		"mm_greenwood_estate": "alpha",
+		"mm_mansion": "alpha",
+		"mm_motel": "alpha",
+		"mm_mountainresort": "alpha",
+		"mm_mu_hotel": "alpha",
+		"mm_murder_mansion": "alpha",
+		"mm_office_murder": "alpha",
+		"mm_open_yard": "alpha",
+		"mm_practice": "beta",
+		"mm_rooftops_2016": "alpha",
+		"mm_silence_hollow": "alpha",
+		"mm_sunken_resort": "alpha",
+		"mm_villa": "alpha",
+		"mm_warehouse": "alpha"
+	}
+}
