@@ -1,5 +1,6 @@
 extends GSGameCheckSuite
 
+const MmBotsDoors := preload("../game/mm_bots_doors.gd")
 const MmConfig := preload("../game/mm_config.gd")
 const MmDoors := preload("../game/mm_doors.gd")
 const MmGame := preload("../game/mm_game.gd")
@@ -194,7 +195,11 @@ func _live_round(linked: bool) -> void:
 	MmDoors.near_differ = 0
 	MmDoors.reach_verify = true
 	MmDoors.near_verify = true
+	# The native corner walk asks gs-sim for the way round a panel; its script beside it is what still asks near_swing.
+	var was_walk_verify := MmBotsDoors.walk_verify
+	MmBotsDoors.walk_verify = true
 	await _bot_round(StringName(live_map))
+	MmBotsDoors.walk_verify = was_walk_verify
 	MmDoors.reach_verify = false
 	MmDoors.near_verify = false
 	_check(MmDoors.reach_checked > 0, "the bots asked for doors", "%d asks" % MmDoors.reach_checked)
