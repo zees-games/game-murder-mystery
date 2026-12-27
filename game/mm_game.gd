@@ -178,6 +178,7 @@ func add_player(
 	health.died.connect(func(damage: GSDamage) -> void: _on_player_died(player, damage))
 
 	players[player_id] = player
+	_rows.reseat()
 	sides[player_id] = side
 
 	player.controller.launcher = _launch
@@ -225,6 +226,7 @@ func _bench(player: MmPlayer) -> void:
 			map.kill_height() + 8.0, _tick)
 
 
+# hot-script: a leave, not a tick
 func remove_player(player_id: StringName) -> void:
 	if not players.has(player_id):
 		return
@@ -244,6 +246,7 @@ func remove_player(player_id: StringName) -> void:
 		match_node.remove_player(String(player_id))
 
 	players.erase(player_id)
+	_rows.reseat()
 	sides.erase(player_id)
 	bots.forget(player_id)
 	_to_respawn.erase(player_id)
@@ -515,20 +518,7 @@ func _step(delta: float) -> void:
 	_advance_doors()
 
 	_pre_vy.clear()
-
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-
-		if player.is_alive() and not player.watching:
-			# Only a fall that can stomp is kept: nothing to resolve (and no hull list) on other ticks.
-			if stomp.rules.enabled and -player.controller.state.velocity.y >= stomp.rules.min_speed:
-				_pre_vy[id] = player.controller.state.velocity.y
-
-			if hull_view != null and body_rules.solid and body_rules.unlag:
-				step_against_view(id, _tick, player.simulate.bind(_tick, delta))
-			else:
-				player.simulate(_tick, delta)
-
+	_move_players(delta)
 	_resolve_stomps()
 
 	if authoritative:
@@ -547,6 +537,27 @@ func _step(delta: float) -> void:
 
 	if sides_are_playable() or phase != Phase.IDLE:
 		match_node.tick(_tick)
+
+
+## Everybody alive and in play moves: one native loop (mm_rows.gd), or each in turn here.
+# hot-script: the loop below runs only where the native rows cannot (an older addon or gs-sim, a subclass's own step)
+func _move_players(delta: float) -> void:
+	if _rows.ready(players):
+		_rows.tick(_tick, delta, _pre_vy)
+		return
+
+	for id: StringName in players:
+		var player: MmPlayer = players[id]
+
+		if player.is_alive() and not player.watching:
+			# Only a fall that can stomp is kept: nothing to resolve (and no hull list) on other ticks.
+			if stomp.rules.enabled and -player.controller.state.velocity.y >= stomp.rules.min_speed:
+				_pre_vy[id] = player.controller.state.velocity.y
+
+			if hull_view != null and body_rules.solid and body_rules.unlag:
+				step_against_view(id, _tick, player.simulate.bind(_tick, delta))  # perf-lint: allow dynamic_call the script loop, moved from _step
+			else:
+				player.simulate(_tick, delta)
 
 
 ## A fall below the map is not the end of anybody: they start again at a spawn point, with what

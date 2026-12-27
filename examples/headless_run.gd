@@ -10,7 +10,7 @@ const MmProps := preload("../game/mm_props.gd")
 
 const SECTIONS := 30
 
-const CHECKS := 220
+const CHECKS := 221
 
 ## The first chair round the kitchen table in the practice house: where it stands.
 const CHAIR_AT := Vector3(3.6, 0.0, 1.2)
@@ -55,6 +55,8 @@ func _run() -> void:
 	await _test_gore()
 	_test_weapons_table()
 	await _test_figure_game_time()
+
+	_test_roster_rows_ran()
 
 	for world in _worlds.duplicate():
 		await _dispose(world)
@@ -770,3 +772,12 @@ func _press_key(game: MmGame, player: MmPlayer, key: StringName) -> void:
 	await _step(game, 1)
 	player.set("wants_" + String(key), false)
 	await _step(game, 1)
+
+
+## Every match above ticked through the native roster rows, not the script's own loop, where gs-sim has them.
+func _test_roster_rows_ran() -> void:
+	var path := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_rows.gd"
+
+	var native := ClassDB.class_exists(&"GSSimRosterLanes") and ResourceLoader.exists(path)
+	var rows: int = (load(path) as GDScript).get(&"native_rows") if native else 0
+	_check(not native or rows > 0, "the players' walk ran in GSSimRosterLanes where it exists (%d rows)" % rows)

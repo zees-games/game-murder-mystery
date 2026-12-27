@@ -63,9 +63,26 @@ var _people_skip := PackedInt32Array()
 var _where := PackedVector3Array()
 
 
+## Everybody's eye, by slot, for [method GSSimSightRay.clear_count]; packed on a tick's first witness question.
+var _people_eyes := PackedVector3Array()
+var _eyes_ready := false
+
+
+# hot-script: packs the eyes once a tick for the one native ray batch
+func _eyes() -> PackedVector3Array:
+	if not _eyes_ready:
+		var _n := _people_eyes.resize(_people_who.size())
+		for slot in _people_who.size():
+			_people_eyes[slot] = _people_who[slot].eye_position()
+		_eyes_ready = true
+	return _people_eyes
+
+
 ## Packs everybody for this tick, before any bot asks.
+# hot-script: packs the people once a tick for the native table and ray batch
 func _people_bind(players: Dictionary) -> void:  # perf-lint: allow untyped_array (the game keeps its players in an untyped Dictionary)
 	_people_ready = false
+	_eyes_ready = false
 	if not native_people:
 		return
 	if not _people_tried:
@@ -322,6 +339,7 @@ func _pick_victim_script(player: MmPlayer, players: Dictionary, desperate: bool)
 
 ## How many living people other than [param player] and [param target] can see [param player]
 ## now. A fellow murderer is not a witness.
+# hot-script: the table and the rays are native (GSSimSightRay.clear_count); the loop is for a library without it
 func _witnesses(player: MmPlayer, target: MmPlayer, players: Dictionary) -> int:  # perf-lint: allow untyped_array (the game keeps its players in an untyped Dictionary)
 	var slot := _company_slot(player)
 	if slot < 0:
@@ -329,10 +347,13 @@ func _witnesses(player: MmPlayer, target: MmPlayer, players: Dictionary) -> int:
 	var near: PackedInt32Array = _people_table.call(&"around", slot, _cfg(&"bot_witness_range", WITNESS_RANGE), 0, PERSON_MURDERER)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a bot)
 	native_company += 1
 	var count := 0
-	for each in near:
-		var other := _people_who[each]
-		if other != target and _los(other.eye_position(), player.eye_position()):
-			count += 1
+	if _sight != null and _rays_batched():
+		count = _sight.clear_count(_eyes(), near, _people_slot.get(target.player_id, -1), player.eye_position())
+	else:
+		for each in near:
+			var other := _people_who[each]
+			if other != target and _los(other.eye_position(), player.eye_position()):
+				count += 1
 	if people_verify:
 		var want := _witnesses_script(player, target, players)
 		if want != count:

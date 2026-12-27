@@ -174,6 +174,33 @@ func _step_toward(player: MmPlayer, command: GSFpsCommand, state: Dictionary, at
 	_walk(command, dir)
 	command.set_button(GSFpsCommand.BUTTON_SPRINT, sprint)
 
+	_hop_and_duck(player, command, at, corner, dir)
+
+
+## Bits of [method GSSimBotWalk.hop_and_duck].
+const HOP_JUMP := 1
+const HOP_CROUCH := 2
+## -1 unasked: whether this gs-sim answers a bot's rays in batches and no subclass keeps its own [method _los].
+var _batched := -1
+
+
+# hot-script: once an instance, then one flag
+func _rays_batched() -> bool:
+	if _batched < 0:
+		_batched = int(_sight.has_method(&"clear_count") and not MmNative.overridden(self, "mm_bots.gd", ["_los"], "bot ray batches"))  # perf-lint: allow all once a match
+	return _batched == 1 and not sight_verify
+
+
+# hot-script: the ray and the jump links are GSSimBotWalk.hop_and_duck; the loop below only where it cannot answer
+func _hop_and_duck(player: MmPlayer, command: GSFpsCommand, at: Vector3, corner: Vector3, dir: Vector3) -> void:
+	if _corner_ready and native_walk and _sight != null and _rays_batched():
+		var bits: int = _corner_walker.hop_and_duck(_sight, _jump_feet, at, corner, dir, MmPlayer.BODY_HEIGHT, player.controller.state.is_grounded())
+		if bits & HOP_JUMP != 0:
+			command.set_button(GSFpsCommand.BUTTON_JUMP, true)
+		if bits & HOP_CROUCH != 0:
+			command.set_button(GSFpsCommand.BUTTON_CROUCH, true)
+		return
+
 	# A jump-up link (the annotator found a ledge within a body's jump): hop at its foot.
 	if corner.y - at.y > MmPlayer.BODY_STEP + 0.05 and player.controller.state.is_grounded():
 		for foot in _jump_feet:
@@ -194,7 +221,7 @@ func _off_mesh_start(state: Dictionary, at: Vector3, goal: Vector3, path: Packed
 		return path
 	var start := path[0]
 	var gap := Vector2(start.x - at.x, start.z - at.z).length()
-	if gap < 0.5 or absf(start.y - at.y) > MmPlayer.BODY_STEP or _body_clear(at, start):
+	if gap < 0.5 or absf(start.y - at.y) > MmPlayer.BODY_STEP or (_corner_walker.body_clear(at, start) if _corner_ready and native_walk else _body_clear(at, start)):
 		if gap < 0.5:
 			state["safe_at"] = at
 		return path

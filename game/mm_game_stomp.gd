@@ -3,12 +3,18 @@ extends "mm_game_death.gd"
 ## Damage from the world and from heads: the stomp rule and the fall below the map, of
 ## [code]mm_game.gd[/code]. Path-based base, no class_name.
 
+const MmRows := preload("mm_rows.gd")
+
+## The players' movement and the stomp pairs, each in one native call.
+var _rows := MmRows.new(self)
+
 ## Scratch list of the hulls [method _resolve_stomps] hands to [GSStomp], kept so a tick allocates none.
 var _stomp_hulls: Array = []
 
 
 ## After everybody moved: a player who came down onto another's head hurts them (cvars `sv_stomp*`, off by
 ## default), and bounces. Server-side; a client sees the health arrive.
+# hot-script: damage rules on a tick with a fall; GSSimStompPairs finds who is near
 func _resolve_stomps() -> void:
 	if _pre_vy.is_empty() or not authoritative or not stomp.rules.enabled or combat == null or phase == Phase.IDLE:
 		return
@@ -23,6 +29,8 @@ func _resolve_stomps() -> void:
 			hulls.append({"id": other.entity_id, "feet": other.controller.state.position,
 				"height": other.hull_height(), "radius": other.controller.tunables.radius, "team": -1})
 
+	var near := _rows.stomp_near(hulls, _pre_vy)
+
 	for id: StringName in _pre_vy:
 		var player: MmPlayer = players[id]
 
@@ -31,7 +39,7 @@ func _resolve_stomps() -> void:
 
 		var state: GSFpsState = player.controller.state
 		var victim_id := stomp.find(player.entity_id, state.position, player.controller.tunables.radius,
-			-float(_pre_vy[id]), -1, hulls, _tick, tick_rate)
+			-float(_pre_vy[id]), -1, near.get(id, hulls), _tick, tick_rate)
 
 		if victim_id == 0:
 			continue
