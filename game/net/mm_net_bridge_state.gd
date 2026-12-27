@@ -9,6 +9,7 @@ const MmHullView := preload("mm_hull_view.gd")
 const MmNetCommand := preload("mm_net_command.gd")
 const MmNetLink := preload("mm_net_link.gd")
 const MmPlayerNet := preload("mm_player_net.gd")
+const MmSeatWire := preload("mm_seat_wire.gd")
 const MmToyNet := preload("mm_toy_net.gd")
 const MmRequest := preload("mm_request.gd")
 
