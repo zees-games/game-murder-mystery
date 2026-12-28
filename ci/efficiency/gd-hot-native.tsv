@@ -169,7 +169,6 @@ game/mm_client_platform.gd::_suspend_input::hot_gdscript	4
 game/mm_client_present.gd::_hold_in_arms::hot_gdscript	9
 game/mm_client_present.gd::_present_effects::hot_gdscript	9
 game/mm_client_present.gd::_present_hide::hot_gdscript	8
-game/mm_client_present.gd::_present_view_model::hot_gdscript	33
 game/mm_client_spectate.gd::_drive_spectator_camera::hot_gdscript	28
 game/mm_client_spectate.gd::_fly_free_camera::hot_gdscript	19
 game/mm_client_spectate.gd::_process::hot_gdscript	27
@@ -184,7 +183,7 @@ game/mm_client_view.gd::_hold_for_maps::hot_gdscript	2
 game/mm_client_view.gd::_key::hot_gdscript	6
 game/mm_client_view.gd::_other_players::hot_gdscript	8
 game/mm_client_view.gd::_place_camera::hot_gdscript	31
-game/mm_client_view.gd::_present_flashlights::hot_gdscript	35
+game/mm_client_view.gd::_present_flashlights::hot_gdscript	9
 game/mm_client_view.gd::_session::hot_gdscript	1
 game/mm_client_view.gd::is_murderer::hot_gdscript	1
 game/mm_client_view.gd::is_spectating::hot_gdscript	2
@@ -520,7 +519,6 @@ game/mm_touch.gd::takes::hot_gdscript	3
 game/mm_touch.gd::touch_layout::hot_gdscript	14
 game/mm_touch.gd::wanted::hot_gdscript	1
 game/mm_view_arms.gd::available::hot_gdscript	1
-game/mm_view_arms.gd::follow::hot_gdscript	6
 game/mm_view_arms.gd::hand_error::hot_gdscript	1
 game/mm_view_arms.gd::hold::hot_gdscript	15
 game/mm_view_arms.gd::holding::hot_gdscript	1

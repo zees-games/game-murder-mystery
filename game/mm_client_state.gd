@@ -45,7 +45,8 @@ var camera: Camera3D = null
 var flash: GSFlashlight = null
 var flash_crowd: GSFlashlightCrowd = null
 var _flash_msec := -100000
-var _flash_retain := 0.0
+## gs-sim's `GSSimEyeLight`: our own light follows the server, and players who left lose theirs.
+var _eye_light: RefCounted = GSNativeHooks.make(&"GSSimEyeLight", "the flashlight does not follow the server")
 
 ## Keeps the screen covered, and the local body and the input still, until the level, the
 ## player and the camera are all in. It is [member GSGameClient.gate].
@@ -126,10 +127,8 @@ var _view_model_of: String = ""
 var view_arms: MmViewArms = null
 
 
-var _swing_at: float = -10.0
-
-
-var _swings_seen: int = 0
+## gs-sim's `GSSimMurderHand`: the arms and the weapon in first person, every frame.
+var _hand: RefCounted = GSNativeHooks.make(&"GSSimMurderHand", "the weapon in your own hand is not drawn")
 
 
 ## Every gun on the floor, drawn turning slowly where it lies (`MmGame.gun_drops`, the server's

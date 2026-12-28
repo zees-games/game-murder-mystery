@@ -21,6 +21,8 @@ const STRIKE_POP_DEG := 130.0
 
 var _figure: MmFigure = null
 var _arms: MmViewArms = null
+## gs-sim's `GSSimMurderHand` keeps the arms under the eye, as in the game.
+var _hand: RefCounted = GSNativeHooks.make(&"GSSimMurderHand", "the first-person arms do not follow the eye")
 var _view_model: Node3D = null
 var _speed := 0.0
 var _start := Vector3.ZERO
@@ -93,7 +95,7 @@ func _hold_in_view(what: StringName) -> void:
 	_arms.hold(_view_model, String(what), _figure.person.look, MmPlayer.BODY_HEIGHT)
 	# The arms blend in from an unposed state over their first ticks; let that finish before the first frame.
 	for _i in 30:
-		_arms.follow(_figure.global_position + Vector3(0.0, EYE_HEIGHT, 0.0), 0.0, 0.0, 1.0 / 60.0)
+		_hand.follow(_arms, _figure.global_position + Vector3(0.0, EYE_HEIGHT, 0.0), 0.0, 0.0, 1.0 / 60.0)
 	GSGameVisualQaViews.tag_layers(_arms, 1 << 17)
 	GSGameVisualQaViews.tag_layers(_view_model, 1 << 17)
 
@@ -141,7 +143,7 @@ func _place_first_person(_item: String) -> void:
 	var jab := 0.0
 	if _clip == "strike":
 		jab = maxf(0.0, 1.0 - fposmod(_t, 0.75) / 0.18) * MmClientPresent.JAB
-	var sway := _arms.follow(eye, 0.0, _speed, 1.0 / float(fps))
+	var sway: Vector3 = _hand.follow(_arms, eye, 0.0, _speed, 1.0 / float(fps))
 	_view_model.position = MmClientPresent.VIEW_REST + Vector3(0.0, 0.0, -jab) + sway
 
 

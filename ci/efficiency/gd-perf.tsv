@@ -182,7 +182,6 @@ game/mm_client_platform.gd::_add_noblock_and_workbench::string_build	1
 game/mm_client_platform.gd::_look_position::untyped_array	1
 game/mm_client_platform.gd::_start_remote_workbench::string_build	1
 game/mm_client_present.gd::_present_effects::dynamic_call	1
-game/mm_client_present.gd::_present_view_model::alloc	2
 game/mm_client_spectate.gd::_drive_spectator_camera::singleton_lookup	1
 game/mm_client_spectate.gd::_process::alloc	1
 game/mm_client_spectate.gd::_process::singleton_lookup	1
@@ -193,9 +192,7 @@ game/mm_client_view.gd::_key::dynamic_call	1
 game/mm_client_view.gd::_key::string_build	1
 game/mm_client_view.gd::_other_players::alloc	1
 game/mm_client_view.gd::_other_players::untyped_array	2
-game/mm_client_view.gd::_present_flashlights::alloc	2
 game/mm_client_view.gd::_present_flashlights::dynamic_call	1
-game/mm_client_view.gd::_present_flashlights::string_build	1
 game/mm_config.gd::describe::untyped_array	1
 game/mm_controller.gd::_on_post_simulate::untyped_array	1
 game/mm_controller.gd::_on_pre_simulate::untyped_array	1
