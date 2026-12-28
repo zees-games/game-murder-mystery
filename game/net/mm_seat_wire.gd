@@ -79,6 +79,11 @@ static func work() -> RefCounted:
 		if _work != null:
 			_work.setup(INPUTS, SEAT_INPUTS, &"simulate_tick", false, true, false)
 
+			# The predicted player's pull, without a script call. An older gs-sim calls the behaviour's `pull`.
+			var native := wire()
+			if native != null and _work.has_method(&"pull_by"):
+				_work.call(&"pull_by", native, &"pull", GSFpsNetSync)
+
 	return _work
 
 

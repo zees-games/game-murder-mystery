@@ -73,6 +73,9 @@ var _seen_warp: int = -1
 ## methods below are for a script that calls or extends them.
 var _work: RefCounted = MmSeatWire.work()
 
+## Whether [method pull] is this script's own, so gs-sim may pull the predicted player itself. An override is called.
+var pull_native: bool = false
+
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
 var last_move: GSFpsCommand = GSFpsCommand.new()
@@ -91,6 +94,7 @@ var last_state_tick: int = -1
 
 func _register_net_vars() -> void:
 	use_net_work(_work, "mm_player_net.gd")
+	pull_native = _stock_pull()
 
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
@@ -139,6 +143,13 @@ func _net_apply_input(input: GSNetInput, _tick: int) -> void:
 func _net_simulate(tick: int, delta: float) -> void:
 	if _work != null:
 		_work.simulate(self, tick, delta)
+
+
+func _stock_pull() -> bool:
+	var stock := get_script() as Script
+	while stock != null and stock.resource_path.get_file() != "mm_player_net.gd":
+		stock = stock.get_base_script()
+	return stock != null and not GSNativeHooks.overridden(self, stock, PackedStringArray(["pull"]), "predicted player pull")
 
 
 ## What the simulation left this player as.
