@@ -1,6 +1,5 @@
 extends GSNetBehaviour
 
-const MmNetCommand := preload("mm_net_command.gd")
 const MmSeatWire := preload("mm_seat_wire.gd")
 const MmPlayer := preload("../mm_player.gd")
 
@@ -70,14 +69,18 @@ var net_warp: int = 0
 ## The last [member net_warp] this mirror acted on.
 var _seen_warp: int = -1
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = MmSeatWire.work()
+
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
 var last_move: GSFpsCommand = GSFpsCommand.new()
 
-## The newest command's view lag in ticks, or -1; see [member MmNetCommand.view_lag_q].
+## The newest command's view lag in ticks, or -1; see `mm_net_command.gd` view_lag_q.
 var last_view_lag: float = -1.0
 
-## The hull view the last command named ([MmNetCommand.hull_lag_q], `hull_back`, `hull_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. -1 is no view.
+## The hull view the last command named (`mm_net_command.gd` hull_lag_q, `hull_back`, `hull_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. -1 is no view.
 var last_hull_q: int = -1
 var last_hull_back: int = -1
 var last_hull_span: int = 0
@@ -87,6 +90,8 @@ var last_state_tick: int = -1
 
 
 func _register_net_vars() -> void:
+	use_net_work(_work, "mm_player_net.gd")
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -125,34 +130,15 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as MmNetCommand
-
-	if command != null:
-		last_move = command.move
-		last_view_lag = command.view_lag_ticks()
-		last_hull_q = command.hull_lag_q
-		last_hull_back = command.hull_back
-		last_hull_span = command.hull_span
-		last_hull_tick = command.tick
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one: the first behaviour through drives the world, and the bridge says all
 ## of them in one call. On a predicting client the one predicted player is all it may compute.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		var game = bridge.game
-		if game.hull_view != null and game.body_rules.solid and game.body_rules.unlag:
-			game.step_against_view(player.player_id, tick, player.controller.simulate_tick.bind(tick, delta))
-		else:
-			player.controller.simulate_tick(tick, delta)
-		pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 ## What the simulation left this player as.
