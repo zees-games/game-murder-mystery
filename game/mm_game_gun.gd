@@ -41,28 +41,19 @@ func _clear_between(from: Vector3, to: Vector3, furniture: bool = false) -> bool
 ## Everybody's hands, this tick: the holster key, the attack key, and the guns on the floor.
 ## Edges are made here from the held state, because the keys ride in every input packet.
 func _advance_weapons() -> void:
-	if not authoritative:
+	var all := _tick_of_all()
+	if not authoritative or all == null:
 		return
-
-	var now := _now()
-
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-		var holster := player.wants_holster and not player.holster_was_held
-		var attack := player.wants_attack and not player.attack_was_held
-		player.holster_was_held = player.wants_holster
-		player.attack_was_held = player.wants_attack
-		player.ready_in = maxf(player.ready_at - now, 0.0)
-
-		if not player.is_alive() or player.watching or phase == Phase.IDLE:
+	var pressed: Array = all.call(&"weapons", players, sides, _now(), phase != Phase.IDLE)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	for i: int in range(0, pressed.size(), 2):
+		var id: StringName = pressed[i]
+		var marks: int = pressed[i + 1]
+		if not players.has(id):
 			continue
-
-		if holster and team_of(id) == MURDERERS:
-			set_weapon_drawn(id, not player.weapon_drawn)
-
-		if attack:
+		if marks & 1:
+			set_weapon_drawn(id, not (players[id] as MmPlayer).weapon_drawn)
+		if marks & 2:
 			var _did := attack_now(id)
-
 	_advance_pickups()
 
 
@@ -131,38 +122,11 @@ func _stab(murderer: MmPlayer) -> void:
 
 ## Who a stab from [param murderer] would land on now, or null.
 func stab_target(murderer: MmPlayer) -> MmPlayer:
-	var eye := murderer.eye_position()
-	var aim := murderer.aim_direction()
-	var flat := Vector3(aim.x, 0.0, aim.z).normalized()
-	var reach := melee_reach()
-	var cone := cos(deg_to_rad(config.melee_cone))
-	var best: MmPlayer = null
-	var best_distance := INF
-
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
-
-		if other == murderer or not other.is_alive() or other.watching or team_of(id) == MURDERERS \
-				or not can_be_harmed(id):
-			continue
-
-		var chest := body_position(other) + Vector3(0.0, 1.1, 0.0)
-		var offset := chest - eye
-		var distance := Vector2(offset.x, offset.z).length()
-
-		if distance > reach or absf(offset.y) > 1.4:
-			continue
-
-		var toward := Vector3(offset.x, 0.0, offset.z).normalized()
-
-		if distance > 0.45 and flat.dot(toward) < cone:
-			continue
-
-		if distance < best_distance and _clear_between(eye, chest):
-			best = other
-			best_distance = distance
-
-	return best
+	var all := _tick_of_all()
+	if all == null:
+		return null
+	var cut := Vector2(melee_reach(), cos(deg_to_rad(config.melee_cone)))
+	return all.call(&"stabbed", _people(), murderer, murderer.eye_position(), murderer.aim_direction(), cut)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a shot)
 
 
 ## A shot, from the gunner's eye along their aim: the first body it passes through before a
@@ -219,39 +183,16 @@ func _shoot(gunner: MmPlayer) -> void:
 ## The first living body the ray from [param from] along [param aim] passes within
 ## [member MmConfig.hit_radius] of, before [param limit] metres. Standing capsules, measured here.
 func shot_target(gunner: MmPlayer, from: Vector3, aim: Vector3, limit: float) -> MmPlayer:
-	var best: MmPlayer = null
-	var best_along := limit
-
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
-
-		# A covered seat cannot be hit, so a shot passes it and costs the gunner no innocent.
-		if other == gunner or not other.is_alive() or other.watching or not can_be_harmed(id):
-			continue
-
-		var feet := body_position(other)
-		var height := lerpf(config.hit_height, MmPlayer.BODY_CROUCH, other.controller.state.crouch_fraction)
-		var along := _ray_capsule(from, aim, feet, height, config.hit_radius)
-
-		if along >= 0.0 and along < best_along:
-			best = other
-			best_along = along
-
-	return best
+	var all := _tick_of_all()
+	if all == null:
+		return null
+	var size := Vector2(config.hit_height, config.hit_radius)
+	return all.call(&"shot", _people(), gunner, from, aim, limit, size)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a shot)
 
 
-## How far along the ray a vertical capsule from [param feet] up [param height] is first within
-## [param radius], or -1. Sampled along the closest approach of the ray to the axis.
-static func _ray_capsule(from: Vector3, dir: Vector3, feet: Vector3, height: float, radius: float) -> float:
-	var top := feet + Vector3(0.0, height, 0.0)
-	var closest := Geometry3D.get_closest_points_between_segments(from, from + dir * 1000.0, feet, top)
-	var on_ray: Vector3 = closest[0]
-	var on_axis: Vector3 = closest[1]
-
-	if on_ray.distance_to(on_axis) > radius:
-		return -1.0
-
-	return maxf((on_ray - from).dot(dir) - radius * 0.5, 0.0)
+## Who a blow can meet, as gs-sim reads it: everybody, their sides, where they were, and this game's two rules.
+func _people() -> Array:
+	return [players, sides, _trail_ring, _rewind_to, can_be_harmed, _clear_between]
 
 
 ## How far a shot goes before something solid: the walls and the furniture.
@@ -305,31 +246,20 @@ func _drop_gun(holder: MmPlayer, at: Vector3) -> void:
 ## A gun on the floor goes to the first living bystander who walks onto it and may hold one: not
 ## a murderer, not one who dropped a gun this round, not one who already has one.
 func _advance_pickups() -> void:
-	if gun_drops.is_empty():
+	var all := _tick_of_all()
+	if gun_drops.is_empty() or all == null:
 		return
-
-	for drop_id: int in gun_drops.keys():
-		var at: Vector3 = gun_drops[drop_id]["at"]
-
-		for id: StringName in players:
-			var player: MmPlayer = players[id]
-
-			if not may_pick_up(player):
-				continue
-
-			var feet := player.controller.state.position
-			if Vector2(feet.x - at.x, feet.z - at.z).length() > config.pickup_range or absf(feet.y - at.y) > 1.2:
-				continue
-
-			gun_drops.erase(drop_id)
-			player.has_gun = true
-			player.ready_at = maxf(player.ready_at, _now() + 0.5)
-			gun_taken.emit(drop_id, id)
-
-			if progress != null:
-				progress.on_picked_up(id)
-
-			break
+	var taken: Array = all.call(&"pickups", players, sides, gun_drops, config.pickup_range)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	for i: int in range(0, taken.size(), 2):
+		var drop_id: int = taken[i]
+		var id: StringName = taken[i + 1]
+		var player: MmPlayer = players[id]
+		var _gone := gun_drops.erase(drop_id)
+		player.has_gun = true
+		player.ready_at = maxf(player.ready_at, _now() + 0.5)
+		gun_taken.emit(drop_id, id)
+		if progress != null:
+			progress.on_picked_up(id)
 
 
 func may_pick_up(player: MmPlayer) -> bool:
@@ -345,11 +275,6 @@ func _clear_drops() -> void:
 
 ## Lets go of anybody whose hold has run out.
 func _advance_holds() -> void:
-	var now := _now()
-
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-
-		if player.held_until >= 0.0 and now >= player.held_until:
-			player.held_until = -1.0
-			var _let_go := player.controller.remove_modifier(MmController.HOLD)
+	var all := _tick_of_all()
+	if all != null:
+		all.call(&"holds", players, _now(), MmController.HOLD)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)

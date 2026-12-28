@@ -83,9 +83,6 @@ var max_unlag_ms: float = 1000.0
 ## Ticks of position kept per body: two seconds at 64.
 const UNLAG_HISTORY := 128
 
-## id -> [PackedVector3Array positions, PackedInt32Array ticks], a ring per body.
-var _trail: Dictionary = {}
-
 ## The fractional tick [method body_position] looks back to while a stab or a shot is judged, or
 ## -1 for the present.
 var _rewind_to: float = -1.0

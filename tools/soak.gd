@@ -132,15 +132,14 @@ func _movers() -> Array:
 		if not player.is_bot:
 			continue
 		var at: Vector3 = player.controller.state.position
-		var st0: Dictionary = _game.bots.call("_state_of", player)
+		var st0: Dictionary = _game.bots.thinking(id)
 		var goal: Vector3 = st0.get("goal", Vector3.INF)
-		var walking: bool = _game.bots.now() - float(st0.get("walk_at", -INF)) < 0.25
 		# Reported every tick so the watch's clock stops while a bot is dead, in the grace or
 		# standing about (at its goal, or a murderer holding still near its target): none is stuck.
-		var moving: bool = playing and player.is_alive() and walking and goal != Vector3.INF and goal.distance_to(at) > 1.5
+		var moving: bool = playing and player.is_alive() and goal != Vector3.INF and goal.distance_to(at) > 1.5
 		out.append({"id": id, "position": at, "kind": &"bot", "has_goal": moving})
 		if _trace and playing and Engine.get_physics_frames() % TICK_RATE == 0:
-			var st: Dictionary = _game.bots.call("_state_of", player)
+			var st: Dictionary = st0
 			var path: PackedVector3Array = st.get("path", PackedVector3Array())
 			var extra := {}
 			if true:

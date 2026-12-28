@@ -8,9 +8,6 @@ const MmRows := preload("mm_rows.gd")
 ## The players' movement and the stomp pairs, each in one native call.
 var _rows := MmRows.new(self)
 
-## Scratch list of the hulls [method _resolve_stomps] hands to [GSStomp], kept so a tick allocates none.
-var _stomp_hulls: Array = []
-
 
 ## After everybody moved: a player who came down onto another's head hurts them (cvars `sv_stomp*`, off by
 ## default), and bounces. Server-side; a client sees the health arrive.
@@ -19,16 +16,10 @@ func _resolve_stomps() -> void:
 	if _pre_vy.is_empty() or not authoritative or not stomp.rules.enabled or combat == null or phase == Phase.IDLE:
 		return
 
-	_stomp_hulls.clear()
-	var hulls := _stomp_hulls
-
-	for id: StringName in players:
-		var other: MmPlayer = players[id]
-
-		if other.is_alive() and not other.watching and other.controller != null:
-			hulls.append({"id": other.entity_id, "feet": other.controller.state.position,
-				"height": other.hull_height(), "radius": other.controller.tunables.radius, "team": -1})
-
+	var all := _tick_of_all()
+	if all == null:
+		return
+	var hulls: Array = all.call(&"hulls", players)  # perf-lint: allow dynamic_call (one call a tick somebody lands)
 	var near := _rows.stomp_near(hulls, _pre_vy)
 
 	for id: StringName in _pre_vy:
@@ -60,17 +51,13 @@ func _resolve_stomps() -> void:
 ## Somebody below the map has fallen. A height test, not a trigger volume: something falling
 ## fast crosses a thin trigger between two ticks without ever being inside it.
 func _watch_world() -> void:
-	if map == null or map.doc.is_empty():
+	var all := _tick_of_all()
+	if map == null or map.doc.is_empty() or all == null:
 		return
-
-	for id: StringName in players:
+	var below: Array = all.call(&"fallen", players, map.kill_height())  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	for id: StringName in below:
 		var player: MmPlayer = players[id]
-
-		if not player.is_alive() or player.watching:
-			continue
-
-		if player.controller.state.position.y < map.kill_height():
-			var fall := GSDamage.make(0, player.entity_id, player.health.max_health * 10.0, null)
-			fall.tick = _tick
-			fall.context = {"why": DIED_FELL}
-			var _applied := combat.apply_damage(fall)
+		var fall := GSDamage.make(0, player.entity_id, player.health.max_health * 10.0, null)
+		fall.tick = _tick
+		fall.context = {"why": DIED_FELL}
+		var _applied := combat.apply_damage(fall)
