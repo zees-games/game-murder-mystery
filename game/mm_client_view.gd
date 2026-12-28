@@ -190,12 +190,11 @@ func _present_flashlights(delta: float) -> void:
 
 	flash_crowd.set_viewer(camera.global_position)
 
-	for key: Variant in game.players:
-		var other: MmPlayer = game.players[key]
-		var shown := other.flashlight and other.is_alive() and not other.watching and (other != player or not own_eye)
-		flash_crowd.set_lit(key, shown)
-		if shown:
-			flash_crowd.place(key, other.eye_position(), other.aim_direction())
+	var native := MmRoundFrame.native()
+
+	if native != null:
+		# perf-lint: allow dynamic_call the library is optional
+		native.call(&"lights", game.players, player, own_eye, true, flash_crowd)
 
 	_flash_retain -= delta
 	if _flash_retain <= 0.0:
