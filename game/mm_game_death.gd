@@ -83,25 +83,14 @@ static func _names(of: Array[MmPlayer]) -> PackedStringArray:
 	return out
 
 
+## The phase clock and the round check, which run every tick, are gs-sim's.
+static var _clock: RefCounted = GSNativeHooks.make(&"GSSimRoundClock", "no round moves on")
+
+
 ## The murderers gone, everybody else gone, or the clock.
 func _check_round() -> void:
-	if not authoritative or _decided or phase == Phase.IDLE:
-		return
-
-	var murderers_left := alive_on(MURDERERS)
-	var others_left := alive_on(BYSTANDERS)
-
-	if murderers_left == 0 and others_left == 0:
-		_decide(0, "nobody is left")
-	elif murderers_left == 0:
-		var why := "nobody was the murderer"
-		if not players_on(MURDERERS).is_empty():
-			why = "the murderer is dead" if players_on(MURDERERS).size() == 1 else "the murderers are dead"
-		_decide(BYSTANDERS, why)
-	elif others_left == 0:
-		_decide(MURDERERS, "nobody is left alive")
-	elif phase == Phase.PLAY and play_elapsed >= round_limit():
-		_decide(BYSTANDERS, "time: %d survived" % others_left)
+	if _clock != null:
+		_clock.mystery_check(self, _who)
 
 
 func _decide(winner: int, why: String) -> void:
