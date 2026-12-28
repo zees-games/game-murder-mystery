@@ -101,6 +101,8 @@ func _build_map() -> void:
 	map.catalogue = props_catalogue
 	map.draw_world = draw_world
 	map.tick_rate = tick_rate
+	map.sky_rules = sky_rules
+	map.seconds_fn = func() -> float: return float(_tick) / float(maxi(tick_rate, 1))
 	map.authoritative = authoritative
 	map.toy_rules = toy_rules
 	map.gravity = config.gravity

@@ -202,6 +202,7 @@ func _bind_rule_cvars(world: MmGame) -> void:
 		add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED, "mm_sun_shadow_distance", 60.0
 	)
 	# mm_ambient*: REPLICATED, because each client plays its own ambience under the server's intent; the directory cvar stays local.
+	var _sky := world.sky_rules.bind_cvars(add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED)
 	var _ambient := world.ambient_rules.bind_cvars(
 		add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED,
 		GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY

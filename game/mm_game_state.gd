@@ -189,6 +189,8 @@ var stomp: GSStomp = GSStomp.new()
 var _pre_vy: Dictionary = {}
 ## The ambience cvars (`mm_ambient*`): bound by the module (REPLICATED), followed by a client through its link.
 var ambient_rules: GSAmbienceRules = MmAmbience.make_rules()
+## sv_time_of_day, sv_time_cycle_sec and sv_light_level: the server binds them, the client's weather node draws them.
+var sky_rules := GSSkyRules.new()
 
 ## The flashlight's config and binder, made on first use so a suite that builds a game by hand still has one; the map id the lights were last set for.
 var flashlight_config: GSFlashlightConfig = null

@@ -26,8 +26,11 @@ var toys: GSPropBodyBox = null
 ## The F9 spawn edits (gs-game), set by the game; null keeps the map document's own spawns.
 var spawn_model: GSGameMapEditSpawns = null
 
-## The map's snow or rain (a gs-weather node), when its document has a `weather` block.
+## The map's snow or rain (a gs-weather node) when its document has a `weather` block, and the time of day over any map.
 var _weather: GSWeather = null
+## The game's time of day and brightness ([MmGameState]), and its clock in seconds.
+var sky_rules: GSSkyRules = null
+var seconds_fn: Callable = Callable()
 
 
 func _init() -> void:
@@ -58,11 +61,13 @@ func _build_moving() -> void:
 func _after_environment() -> void:
 	var _cut := GSGameShadowRules.trim_props(_drawn) + GSGameShadowRules.trim_props(doors)
 	GSGameShadowRules.apply_splits(_sun)
-	if not doc.has("weather"):
-		return
 	_weather = GSWeather.new()
 	_weather.name = "Weather"
 	add_child(_weather)
+	if sky_rules != null:
+		sky_rules.drive(_weather, seconds_fn)
+	if not doc.has("weather"):
+		return
 	var applied := _weather.apply(doc["weather"])
 	if not applied.ok:
 		GSLog.warn(CHANNEL, "the map's weather was refused", {"map": String(id()), "why": applied.error.message})
@@ -78,7 +83,7 @@ func _describe_counts() -> PackedStringArray:
 	return PackedStringArray(["doors      %d" % (doc.get("doors", []) as Array).size()])
 
 
-## The weather's frame: a map that has some advances it from the viewport's camera.
+## The weather's frame: a drawn map advances it from the viewport's camera.
 func _process(delta: float) -> void:
 	if _weather != null:
 		_weather.advance_with_camera(delta)

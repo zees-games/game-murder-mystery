@@ -110,6 +110,7 @@ func _build_netcode() -> GSResult:
 	var _solid := game.body_rules.follow_cvars(link)
 	var _mobile := game.mobile_rules.follow_cvars(link)
 	var _ambient := game.ambient_rules.follow_cvars(link)
+	var _sky := game.sky_rules.follow_cvars(link)
 	# The server's sv_ragdoll* set: this end draws the bodies.
 	var _dead := game.ragdoll_rules.follow_cvars(link)
 	# And sv_toys*: a client hides the toys a server took away.
