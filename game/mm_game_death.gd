@@ -5,6 +5,9 @@ extends "mm_game_map.gd"
 ## Path-based base, no class_name.
 
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "nobody is counted on a side")
+
+
 func side_name(side: int) -> String:
 	if side == BYSTANDERS or side == MURDERERS:
 		return TEAM_NAMES[side - 1]
@@ -30,11 +33,8 @@ func shirt_name(player: MmPlayer) -> String:
 
 func players_on(side: int) -> Array[MmPlayer]:
 	var out: Array[MmPlayer] = []
-
-	for id: StringName in players:
-		if int(sides.get(id, 0)) == side:
-			out.append(players[id])
-
+	if _who != null:
+		out.assign(_who.on(players, sides, side))
 	return out
 
 
@@ -47,13 +47,7 @@ func alive_on(side: int) -> int:
 		if side == BYSTANDERS and remote_alive >= 0:
 			return maxi(remote_alive - maxi(remote_murderers, 0), 0)
 
-	var total := 0
-
-	for player in players_on(side):
-		if player.is_alive() and not player.watching:
-			total += 1
-
-	return total
+	return _who.up_on(players, sides, side) if _who != null else 0
 
 
 ## Everybody still in the round, whatever their role.

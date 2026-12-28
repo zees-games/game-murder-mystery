@@ -3,6 +3,9 @@ extends "mm_client_state.gd"
 ## Camera placement, the view toggle and the lookups other parts share. Path-based base of [code]mm_client.gd[/code], no class_name.
 
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
+
+
 ## A map is built: held from the moment the old one starts to go, released once the new one
 ## stands. [signal MmGame.world_clearing] and [signal MmGame.world_rebuilt] fire for the first
 ## map, a map change, and a map a server sent.
@@ -58,14 +61,7 @@ func _place_camera() -> void:
 
 ## Everybody but this player, for the camera fade.
 func _other_players() -> Array:
-	var out: Array = []
-	if game == null:
-		return out
-	for id in game.players:
-		var other: Node3D = game.players[id]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _who.others(game.players, player) if game != null and _who != null else []
 
 
 func is_spectating() -> bool:
