@@ -77,23 +77,21 @@ func _hold_in_arms(weapon: Node3D, what: String) -> void:
 
 
 func _present_guns() -> void:
-	if game == null or not game.draw_world:
+	if game == null or not game.draw_world or _guns == null:
 		return
-	for drop_id: int in _gun_nodes.keys():
-		if not game.gun_drops.has(drop_id):
-			var gone: Node3D = _gun_nodes[drop_id]
-			if is_instance_valid(gone):
-				gone.queue_free()
-			_gun_nodes.erase(drop_id)
-	for drop_id: int in game.gun_drops:
-		var node: Node3D = _gun_nodes.get(drop_id)
-		if node == null or not is_instance_valid(node):
-			node = MmWeapons.build(MmWeapons.GUN, 2.0)
-			node.name = "DroppedGun%d" % drop_id
-			game.add_child(node)
-			_gun_nodes[drop_id] = node
-		node.global_position = (game.gun_drops[drop_id]["at"] as Vector3) + Vector3(0.0, 0.25 + 0.05 * sin(Time.get_ticks_msec() / 300.0), 0.0)
-		node.rotation.y = Time.get_ticks_msec() / 800.0
+	var missing: PackedInt64Array = _guns.call(&"frame", game.gun_drops, _gun_nodes)
+	for drop_id: int in missing:
+		_build_gun(drop_id)
+	if not missing.is_empty():
+		_guns.call(&"frame", game.gun_drops, _gun_nodes)
+
+
+## A gun has just hit the floor.
+func _build_gun(drop_id: int) -> void:
+	var node: Node3D = MmWeapons.build(MmWeapons.GUN, 2.0)
+	node.name = "DroppedGun%d" % drop_id
+	game.add_child(node)
+	_gun_nodes[drop_id] = node
 
 
 func _present_effects(delta: float) -> void:

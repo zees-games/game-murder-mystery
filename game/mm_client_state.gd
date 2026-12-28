@@ -135,3 +135,7 @@ var _swings_seen: int = 0
 ## Every gun on the floor, drawn turning slowly where it lies (`MmGame.gun_drops`, the server's
 ## and every client's alike).
 var _gun_nodes: Dictionary = {}
+
+
+## Poses [member _gun_nodes] every frame (gs-sim).
+var _guns: RefCounted = GSNativeHooks.make(&"GSSimMurderGuns", "dropped guns are not drawn")

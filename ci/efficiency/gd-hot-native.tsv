@@ -168,7 +168,6 @@ game/mm_client_platform.gd::_start_remote_workbench::hot_gdscript	17
 game/mm_client_platform.gd::_suspend_input::hot_gdscript	4
 game/mm_client_present.gd::_hold_in_arms::hot_gdscript	9
 game/mm_client_present.gd::_present_effects::hot_gdscript	9
-game/mm_client_present.gd::_present_guns::hot_gdscript	17
 game/mm_client_present.gd::_present_hide::hot_gdscript	8
 game/mm_client_present.gd::_present_view_model::hot_gdscript	33
 game/mm_client_spectate.gd::_drive_spectator_camera::hot_gdscript	28
