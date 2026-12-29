@@ -27,40 +27,33 @@ const JAB := 0.05
 
 
 func _present_view_model() -> void:
-	if camera == null or player == null:
+	if camera == null or player == null or _hand == null:
 		return
-	var what := ""
-	if not third_person and player.is_alive() and not is_spectating():
-		match player.armed():
-			MmPlayer.ARMED_GUN:
-				what = "gun"
-			MmPlayer.ARMED_WEAPON:
-				what = String(player.weapon_id)
+	var what := _hand_frame()
 	if what != _view_model_of:
-		_view_model_of = what
-		if _view_model != null and is_instance_valid(_view_model):
-			_view_model.queue_free()
-		_view_model = null
-		if what != "":
-			_view_model = MmWeapons.build(StringName(what), 1.0)
-			_view_model.scale = Vector3.ONE * VIEW_SCALE
-			_view_model.name = "ViewModel"
-			camera.add_child(_view_model)
-			if what != "gun":
-				_view_model.rotation = MmWeapons.view_rotation(StringName(what))
-		_hold_in_arms(_view_model, what)
-	var sway := Vector3.ZERO
-	if view_arms != null:
-		var v := player.controller.state.velocity
-		sway = view_arms.follow(camera.global_position, camera.global_rotation.y, Vector2(v.x, v.z).length(), get_process_delta_time())
-	if _view_model != null:
-		# A jab forward for a moment after each attack.
-		var since := float(Time.get_ticks_msec()) / 1000.0 - _swing_at
-		var jab := maxf(0.0, 1.0 - since / 0.18) * JAB
-		_view_model.position = VIEW_REST + Vector3(0.0, 0.0, -jab) + sway
-		if player.attacks != _swings_seen:
-			_swings_seen = player.attacks
-			_swing_at = float(Time.get_ticks_msec()) / 1000.0
+		_build_view_model(what)
+		var _placed := _hand_frame()
+
+
+## What the hand holds; places the weapon and the arms while that is what is drawn.
+func _hand_frame() -> String:
+	return _hand.frame(camera, player, not third_person and not is_spectating(), _view_model_of, _view_model, view_arms, get_process_delta_time())
+
+
+## Another weapon is in the hand, or none.
+func _build_view_model(what: String) -> void:
+	_view_model_of = what
+	if _view_model != null and is_instance_valid(_view_model):
+		_view_model.queue_free()
+	_view_model = null
+	if what != "":
+		_view_model = MmWeapons.build(StringName(what), 1.0)
+		_view_model.scale = Vector3.ONE * VIEW_SCALE
+		_view_model.name = "ViewModel"
+		camera.add_child(_view_model)
+		if what != "gun":
+			_view_model.rotation = MmWeapons.view_rotation(StringName(what))
+	_hold_in_arms(_view_model, what)
 
 
 ## Puts the first-person arms on the weapon in hand, or away; a shell without them draws the bare weapon.
@@ -77,27 +70,25 @@ func _hold_in_arms(weapon: Node3D, what: String) -> void:
 
 
 func _present_guns() -> void:
-	if game == null or not game.draw_world:
+	if game == null or not game.draw_world or _guns == null:
 		return
-	for drop_id: int in _gun_nodes.keys():
-		if not game.gun_drops.has(drop_id):
-			var gone: Node3D = _gun_nodes[drop_id]
-			if is_instance_valid(gone):
-				gone.queue_free()
-			_gun_nodes.erase(drop_id)
-	for drop_id: int in game.gun_drops:
-		var node: Node3D = _gun_nodes.get(drop_id)
-		if node == null or not is_instance_valid(node):
-			node = MmWeapons.build(MmWeapons.GUN, 2.0)
-			node.name = "DroppedGun%d" % drop_id
-			game.add_child(node)
-			_gun_nodes[drop_id] = node
-		node.global_position = (game.gun_drops[drop_id]["at"] as Vector3) + Vector3(0.0, 0.25 + 0.05 * sin(Time.get_ticks_msec() / 300.0), 0.0)
-		node.rotation.y = Time.get_ticks_msec() / 800.0
+	var missing: PackedInt64Array = _guns.call(&"frame", game.gun_drops, _gun_nodes)
+	for drop_id: int in missing:
+		_build_gun(drop_id)
+	if not missing.is_empty():
+		_guns.call(&"frame", game.gun_drops, _gun_nodes)
+
+
+## A gun has just hit the floor.
+func _build_gun(drop_id: int) -> void:
+	var node: Node3D = MmWeapons.build(MmWeapons.GUN, 2.0)
+	node.name = "DroppedGun%d" % drop_id
+	game.add_child(node)
+	_gun_nodes[drop_id] = node
 
 
 func _present_effects(delta: float) -> void:
-	_present_flashlights(delta)
+	_present_flashlights()
 	if audio != null:
 		audio.listen_from(camera.global_position)
 		if platform != null and platform.slide_sounds != null and audio.steps != null:

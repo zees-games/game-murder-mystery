@@ -421,25 +421,6 @@ func _set_phase(to: int) -> void:
 	GSLog.debug(CHANNEL, "the round changed phase", {"phase": Phase.keys()[to]})
 
 
-func _advance_phase(delta: float) -> void:
-	if phase == Phase.IDLE:
-		return
-
-	phase_elapsed += delta
-
-	match phase:
-		Phase.GRACE:
-			if phase_elapsed >= grace_limit():
-				play_elapsed = 0.0
-				_set_phase(Phase.PLAY)
-			else:
-				_check_round()
-		Phase.PLAY:
-			play_elapsed += delta
-			_advance_blood()
-			_check_round()
-
-
 ## Rounds still to play on this map, this one included. 1 is the last.
 func rounds_left_on_map() -> int:
 	return maxi(config.rounds_per_map - _rounds_on_map, 1)
@@ -511,7 +492,8 @@ func step_against_view(id: StringName, tick: int, work: Callable) -> void:
 
 func _step(delta: float) -> void:
 	_respawn_the_fallen()
-	_advance_phase(delta)
+	if _clock != null:
+		_clock.mystery(self, delta, _who)
 	_advance_holds()
 	_drive_bots()
 	_advance_use()

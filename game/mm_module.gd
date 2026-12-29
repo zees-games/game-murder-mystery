@@ -316,29 +316,17 @@ func _avatar_action_veto(peer_id: int, _id: String) -> bool:
 	return who != null and who.team == MmGame.MURDERERS
 
 
+## The vote clock, roster timer and pings, in gs-sim.
+var _round: Object = ClassDB.instantiate(&"GSSimRoundModule")
+
+
 func _game_tick(_tick: int, delta: float) -> void:
-	if vote != null:
-		vote.advance(delta)
-
-	_since_roster_check += delta
-
-	if _since_roster_check < ROSTER_INTERVAL:
-		return
-
-	_since_roster_check = 0.0
-	_keep_the_round_full()
-	_note_pings()
+	_round.call(&"game_tick", self, delta, ROSTER_INTERVAL)
 
 
 ## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
 func _note_pings() -> void:
-	var world := game as MmGame
-	if world == null or server == null:
-		return
-	for session in server.playing_sessions():
-		var who: MmPlayer = world.players.get(MmNetBridge.player_key(session.userid))
-		if who != null:
-			who.ping_ms = session.ping_ms
+	_round.call(&"note_pings", self)
 
 
 func _keep_the_round_full() -> void:

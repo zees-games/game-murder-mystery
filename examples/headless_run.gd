@@ -655,11 +655,8 @@ func _door_standin(game: MmGame) -> void:
 	var bot := game.add_player(&"u990", "DoorBot", MmGame.BYSTANDERS)
 	bot.is_bot = true
 	bot.place_at(Vector3(8.4, 0.05, 0.2), -90.0)
-	var walk: Dictionary = game.bots._state_of(bot)
-	walk["said_start"] = true
-	walk["goal"] = Vector3(16.0, 0.0, 0.2)
-	walk["mode"] = &"company"
-	walk["picked_at"] = game.bots.now() + 30.0
+	await _step(game, 1)  # its mind is made on its first tick
+	game.bots.send_to(bot.player_id, Vector3(16.0, 0.0, 0.2), 30.0)
 	for i in range(TICK_RATE * 4):
 		await _step(game, 1)
 		if bot.controller.state.position.x > 12.0:

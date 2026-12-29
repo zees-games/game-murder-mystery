@@ -3,6 +3,7 @@ extends Node3D
 ## The state of [code]mm_game.gd[/code]: constants, signals and every variable, split out so the
 ## simulation file stays under the size gate. Path-based base, no class_name.
 
+const MmRoundFrame := preload("mm_round_frame.gd")
 const MmAmbience := preload("mm_ambience.gd")
 const MmCatalogue := preload("mm_catalogue.gd")
 const MmConfig := preload("mm_config.gd")
@@ -49,11 +50,7 @@ const TEAM_COLOURS: Array[Color] = [
 const TEAM_NAMES: Array[String] = ["Bystanders", "Murderers"]
 
 ## The shirts, one drawn per player per round. Distinct enough to say "the one in green".
-const SHIRTS: Array[Color] = [
-	Color(0.85, 0.2, 0.2), Color(0.2, 0.45, 0.9), Color(0.2, 0.7, 0.3), Color(0.95, 0.8, 0.15),
-	Color(0.6, 0.3, 0.8), Color(0.95, 0.5, 0.1), Color(0.1, 0.75, 0.75), Color(0.95, 0.45, 0.7),
-	Color(0.45, 0.3, 0.15), Color(0.92, 0.92, 0.92), Color(0.2, 0.2, 0.22), Color(0.55, 0.75, 0.2),
-]
+const SHIRTS: Array[Color] = MmRoundFrame.SHIRTS
 
 ## What the shirts are called, for a bot saying who it saw.
 const SHIRT_NAMES: Array[String] = [
@@ -85,9 +82,6 @@ var max_unlag_ms: float = 1000.0
 
 ## Ticks of position kept per body: two seconds at 64.
 const UNLAG_HISTORY := 128
-
-## id -> [PackedVector3Array positions, PackedInt32Array ticks], a ring per body.
-var _trail: Dictionary = {}
 
 ## The fractional tick [method body_position] looks back to while a stab or a shot is judged, or
 ## -1 for the present.

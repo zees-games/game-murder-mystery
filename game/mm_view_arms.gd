@@ -37,17 +37,6 @@ func hold(weapon: Node3D, what: String, look: GSHumanoidLook, height: float) -> 
 	arms.set_held(_grip)
 
 
-## The pivot follows the eye by yaw only (under the pitch the arms would swing with the look);
-## returns what the host adds to the weapon mount.
-func follow(eye: Vector3, yaw: float, ground_speed: float, delta: float) -> Vector3:
-	if arms == null:
-		return Vector3.ZERO
-	global_position = eye
-	global_rotation = Vector3(0.0, yaw, 0.0)
-	arms.tick(ground_speed, delta)
-	return arms.sway()
-
-
 func holding() -> bool:
 	return arms != null and arms.shown and _grip != null and _grip.is_valid()
 

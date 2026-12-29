@@ -4,6 +4,7 @@ extends RefCounted
 ## A command names how far behind its tick the sender drew the others and the snapshot pair it drew between ([MmNetCommand.hull_lag_q], `hull_back`, `hull_span`, kept per player as `MmPlayerNet.last_hull_*`). The server answers from its per-tick ring of feet, the client from the interpolator's samples of the same two ticks, so the hull a bump meets is the same one on both. This is the movement half only: a stab and a shot are still judged by `MmGame.unlag_tick_for` against the game's own trail.
 ## The bodies it moves are `MmGame.players` (each has its `SolidHull` from `GSPlayerBodyRules.apply_hull`). A stand-in or a player with no command sends no view and its step runs against the present.
 
+const MmRoundFrame := preload("../mm_round_frame.gd")
 const MmNetCommand := preload("mm_net_command.gd")
 const MmPlayerNet := preload("mm_player_net.gd")
 const MmPlayer := preload("../mm_player.gd")
@@ -41,12 +42,11 @@ func record(tick: int) -> void:
 	var config: Object = _game.combat.config if _game.combat != null else null
 	var max_rewind_sec: float = config.max_rewind_ms / 1000.0 if config != null else 1.0
 	view.capacity = ceili(max_rewind_sec * float(_game.tick_rate)) + 4
-	var positions := {}
+	var native := MmRoundFrame.native()
 
-	for id: StringName in _game.players:
-		positions[id] = (_game.players[id] as MmPlayer).controller.state.position
-
-	view.record(tick, positions)
+	if native != null:
+		# perf-lint: allow dynamic_call the library is optional
+		view.record(tick, native.call(&"feet_of", _game.players))
 
 
 ## Client, building a command for [param tick]: the lag and bracket as this client draws the others now, kept on [param mine] (its own behaviour) for the predicted step. Leaves none when the rules are off or the interpolator is not running yet.

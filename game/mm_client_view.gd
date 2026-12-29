@@ -3,6 +3,9 @@ extends "mm_client_state.gd"
 ## Camera placement, the view toggle and the lookups other parts share. Path-based base of [code]mm_client.gd[/code], no class_name.
 
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
+
+
 ## A map is built: held from the moment the old one starts to go, released once the new one
 ## stands. [signal MmGame.world_clearing] and [signal MmGame.world_rebuilt] fire for the first
 ## map, a map change, and a map a server sent.
@@ -58,14 +61,7 @@ func _place_camera() -> void:
 
 ## Everybody but this player, for the camera fade.
 func _other_players() -> Array:
-	var out: Array = []
-	if game == null:
-		return out
-	for id in game.players:
-		var other: Node3D = game.players[id]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _who.others(game.players, player) if game != null and _who != null else []
 
 
 func is_spectating() -> bool:
@@ -157,50 +153,36 @@ func _flash_audio_ref() -> GSNodeRef:
 
 
 ## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
-func _present_flashlights(delta: float) -> void:
-	var cfg := game.flashlight_conf()
-	var map_id := str(game.map_doc.get("id", ""))
+func _present_flashlights() -> void:
+	if flash == null or not is_instance_valid(flash) or flash_crowd == null:
+		_make_flashlights()
 
+	var own_eye := not third_person and not is_spectating()
+	if _eye_light != null:
+		var _allowed: bool = _eye_light.step(flash, flash_crowd, player, game.players, camera, own_eye, str(game.map_doc.get("id", "")), _flash_msec)
+	var native := MmRoundFrame.native()
+	if native != null:
+		# perf-lint: allow dynamic_call the library is optional
+		native.call(&"lights", game.players, player, own_eye, true, flash_crowd)
+
+
+## The light on the eye and the crowd that draws everybody else's, whichever is missing.
+func _make_flashlights() -> void:
 	if flash == null or not is_instance_valid(flash):
 		flash = GSFlashlight.new()
 		flash.name = "Flashlight"
-		flash.config = cfg
+		flash.config = game.flashlight_conf()
 		flash.handle_input = false
 		flash.authoritative = false
 		flash.audio = _flash_audio_ref()
 		flash.switch_requested.connect(_on_flash_switch)
 		camera.add_child(flash)
-
-	flash.allowed = GSFlashlightRules.allowed_on(cfg, map_id)
-
 	if flash_crowd == null:
 		flash_crowd = GSFlashlightCrowd.new()
 		flash_crowd.name = "Flashlights"
-		flash_crowd.config = cfg
+		flash_crowd.config = game.flashlight_conf()
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
-
-	var own_eye := not third_person and not is_spectating()
-	var lit := player.flashlight and player.is_alive() and not player.watching
-
-	if own_eye and Time.get_ticks_msec() - _flash_msec > 400:
-		flash.apply_state({"on": lit})
-	elif not own_eye:
-		flash.apply_state({"on": false})
-
-	flash_crowd.set_viewer(camera.global_position)
-
-	for key: Variant in game.players:
-		var other: MmPlayer = game.players[key]
-		var shown := other.flashlight and other.is_alive() and not other.watching and (other != player or not own_eye)
-		flash_crowd.set_lit(key, shown)
-		if shown:
-			flash_crowd.place(key, other.eye_position(), other.aim_direction())
-
-	_flash_retain -= delta
-	if _flash_retain <= 0.0:
-		_flash_retain = 2.0
-		flash_crowd.retain(game.players.keys())
 
 
 ## Our own switch: shown at once, asked of the server (or done here, offline).
