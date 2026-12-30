@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The design
 
 The family's fifth asymmetric game, and the first where **nobody knows the sides**. Buses, deathrun, prop hunt and hide and seek all put the sides on the shirt; here a round is a room of people who look alike, one or two of whom are killers, and the whole game is reading behaviour: who wandered off alone, who drew something, who has blood on them, who was standing over the body. So the design's first rule is that nothing the server sends gives a role away, and its second is that everything a person could honestly see is sent.
