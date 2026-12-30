@@ -195,31 +195,11 @@ static func present_frame(
 	if p_game == null:
 		return 0
 
-	var shown := 0
-	var period := 2.0
+	var native := MmRoundFrame.native
 
-	for key: StringName in p_game.players:
-		var body: MmPlayer = p_game.players[key]
+	if native == null:
+		return 0
 
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-			continue
-
-		var mine := body == own
-		var at := drawn_position(body, networked and not mine)
-		var colour := p_game.shirt_colour(body)
-		var hidden := (mine and first_person) or body == watched
-
-		if body.present_body(hidden, at, colour, _figures):
-			shown += 1
-
-		var _pinged := body.present_beacon(delta, at, mine and first_person, period)
-
-	var _posed := _figures.flush()
-	return shown
-
-
-static func drawn_position(body: MmPlayer, remote: bool) -> Vector3:
-	if remote or body.controller == null:
-		return body.global_position
-
-	return body.controller.render_state().position
+	return native.frame(
+		p_game.players.values(), {}, own, watched, networked, first_person, delta, 2.0, _figures
+	)

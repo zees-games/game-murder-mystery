@@ -3,29 +3,13 @@ extends "mm_game_world.gd"
 ## Doors, toys and the position trail of [code]mm_game.gd[/code]: what the use key and lag
 ## compensation read. Path-based base, no class_name.
 
-const MmNative := preload("mm_native.gd")
-
-## The lag compensation trail is kept by gs-sim's GSSimUnlagRing when its library is installed; off (cvar `mm_native_unlag`), with
-## no library or with a method of [constant TRAIL_HOOKS] overridden, the script keeps it.
-static var native_trail: bool = true
-## Keep the script's trail beside the native one, count and log every difference, and answer with the script's.
-static var trail_verify := OS.get_environment("MM_UNLAG_VERIFY") == "1"
-## Ticks recorded natively, always counted, and answers that differed under [member trail_verify].
-static var native_records := 0
-static var trail_differ := 0
-
-const TRAIL_HOOKS: PackedStringArray = ["_record_trail", "_record_trail_script", "unlag_position_at", "_unlag_position_at_script"]
 ## A body further than this from its last tick was put there, not walked: its trail starts again.
 const TRAIL_CUT := 10.0
 
-var _trail_ring: Object = null
-var _trail_tried := false
-## gs-sim keeps whole-number ids; 0 is nobody.
-var _trail_keys: Dictionary[StringName, int] = {}
-var _trail_next := 0
-var _trail_ids := PackedInt64Array()
-var _trail_at := PackedVector3Array()
-var _trail_crouch := PackedFloat32Array()
+## The trail's gs-sim ring.
+var _trail_ring: RefCounted = _make_trail()
+## gs-sim's one pass over everybody a tick.
+var _native_tick: RefCounted = GSNativeHooks.make(&"GSSimMurderTick", "murder mystery's weapons, pickups and falls stand still")
 
 
 ## The flashlight config, made on first use.
@@ -39,21 +23,14 @@ func flashlight_conf() -> GSFlashlightConfig:
 
 ## A new map sets everybody's light by the map (dark ones start lit). Server side.
 func _advance_flashlights() -> void:
-	if not authoritative:
+	var all := _native_tick
+	if not authoritative or all == null:
 		return
-
-	var cfg := flashlight_conf()
 	var map_id := str(map_doc.get("id", ""))
-
-	if map_id != _flashlight_map:
-		_flashlight_map = map_id
-		for p: MmPlayer in players.values():
-			p.flashlight_ready = false
-
-	for player: MmPlayer in players.values():
-		if not player.flashlight_ready:
-			player.flashlight_ready = true
-			player.flashlight = MmFlashlight.starts_on(cfg, map_id, map_doc)
+	var anew := map_id != _flashlight_map
+	_flashlight_map = map_id
+	if all.call(&"unlit", players, anew):  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+		all.light(players, MmFlashlight.starts_on(flashlight_conf(), map_id, map_doc))
 
 
 ## A living player in the round switches their light, whatever they are (murderer, gunner or bystander). Refused for the dead and the benched, and where the map or the config disallows it. Server side.
@@ -94,49 +71,15 @@ func use_toy(index: int, by: StringName) -> bool:
 	return map.toys.use(index, player.eye_position(), player.aim_direction())
 
 
-## This tick's walkers against the toys, one row each, kept between ticks.
-var _push_feet := PackedVector3Array()
-var _push_velocities := PackedVector3Array()
-var _push_radii := PackedFloat64Array()
-var _push_heights := PackedFloat64Array()
-
-
-## The rows gathered this tick, in one native call; one by one with a gs-props that has no `push_all`.
-func _push_rows(box: GSPropBodyBox) -> void:
-	if box.has_method(&"push_all"): # perf-lint: allow dynamic_call one a tick; gs-props before API 15 has no push_all
-		var _pushed: int = box.call(&"push_all", _push_feet, _push_velocities, _push_radii, _push_heights) # perf-lint: allow dynamic_call one a tick
-		return
-	for i in _push_feet.size():
-		var _pushed := box.push_from(_push_feet[i], _push_velocities[i], _push_radii[i], _push_heights[i])
-
-
 ## Everybody against the toys this tick, after they moved: a walk into a ball pushes it, weight
 ## on a see-saw tips it, and then the box's own tick (the awake cap, the lost sent home). A
 ## person is not a rigid body, so this is how one touches a toy at all. Server side.
 func _advance_toys(delta: float) -> void:
 	if map == null or map.toys == null or not authoritative:
 		return
-
-	_push_feet.clear()
-	_push_velocities.clear()
-	_push_radii.clear()
-	_push_heights.clear()
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-
-		if not player.is_alive() or player.watching:
-			continue
-
-		var state := player.controller.state
-		var _f := _push_feet.push_back(state.position)
-		var _v := _push_velocities.push_back(state.velocity)
-		var _r := _push_radii.push_back(MmPlayer.BODY_RADIUS)
-		var _h := _push_heights.push_back(player.hull_height())
-
-		if state.mode == GSFpsState.Mode.GROUND:
-			var _bore := map.toys.stand_on(state.position, PERSON_MASS)
-
-	_push_rows(map.toys)
+	var all := _native_tick
+	if all != null:
+		all.call(&"toys", players, map.toys, PERSON_MASS)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
 	map.toys.advance(delta)
 
 
@@ -169,121 +112,30 @@ func apply_door(index: int, open: bool, flip: bool, tick: int) -> void:
 
 
 ## The trail's gs-sim ring for this tick, or null when the script keeps it: switched off, no library, or a game's own [constant TRAIL_HOOKS].
-func _trail_table() -> Object:
-	if not native_trail:
-		_trail_ring = null
-		_trail_tried = false
-		return null
-	if not _trail_tried:
-		_trail_tried = true
-		if GSSim.has(&"unlag") and not MmNative.overridden(self, "mm_game.gd", TRAIL_HOOKS, "position trail"):
-			var modules: Dictionary = GSSim.MODULES  # perf-lint: allow untyped_array (gs-sim's own table)
-			_trail_ring = ClassDB.instantiate(modules.get(&"unlag", &""))
-			_trail_ring.call(&"set_history", UNLAG_HISTORY)  # perf-lint: allow dynamic_call (once, when the ring is made)
-	return _trail_ring
+func _make_trail() -> RefCounted:
+	var ring: RefCounted = GSNativeHooks.make(&"GSSimUnlagRing", "murder mystery rewinds nobody")
+	if ring != null:
+		ring.set_history(UNLAG_HISTORY)
+	return ring
 
 
 ## Every body's position for this tick, for [method unlag_position_at].
 func _record_trail() -> void:
-	var ring := _trail_table()
-	if ring == null:
-		_record_trail_script()
-		return
-	var many := players.size()
-	_trail_ids.resize(many)
-	_trail_at.resize(many)
-	_trail_crouch.resize(many)
-	var row := 0
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-		if not _trail_keys.has(id):
-			_trail_next += 1
-			_trail_keys[id] = _trail_next
-		_trail_ids[row] = _trail_keys[id]
-		_trail_at[row] = player.controller.state.position
-		row += 1
-	ring.call(&"record", _tick, _trail_ids, _trail_at, _trail_crouch, TRAIL_CUT)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
-	native_records += 1
-	if trail_verify:
-		_record_trail_script()
+	if _trail_ring != null:
+		_trail_ring.record_seated(_tick, players, TRAIL_CUT)
 
 
 ## A body that left keeps no trail.
 func _forget_trail(id: StringName) -> void:
-	var _gone := _trail.erase(id)
-	if _trail_keys.has(id):
-		if _trail_ring != null:
-			_trail_ring.call(&"forget", _trail_keys[id])  # perf-lint: allow dynamic_call (once, when somebody leaves)
-		var _dropped := _trail_keys.erase(id)
-
-
-## [method _record_trail] in script: the specification, and the trail wherever gs-sim does not keep it.
-func _record_trail_script() -> void:
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-		var ring: Array = _trail.get(id, [])  # perf-lint: allow all (the script fallback; native runs it)
-
-		if ring.is_empty():
-			var positions := PackedVector3Array()
-			positions.resize(UNLAG_HISTORY)
-			var ticks := PackedInt32Array()
-			ticks.resize(UNLAG_HISTORY)
-			ticks.fill(-1)
-			ring = [positions, ticks]  # perf-lint: allow alloc (the script fallback; native runs it)
-
-		# Packed arrays are values: taken out, written, put back.
-		var positions: PackedVector3Array = ring[0]
-		var ticks: PackedInt32Array = ring[1]
-		var slot := _tick % UNLAG_HISTORY
-		var before := (_tick - 1) % UNLAG_HISTORY
-		var here := player.controller.state.position
-
-		# A respawn or a fall is a teleport: rewinding across it would stand a body where it
-		# died, so the trail starts again from here.
-		if ticks[before] == _tick - 1 and positions[before].distance_to(here) > TRAIL_CUT:
-			ticks.fill(-1)
-
-		positions[slot] = here
-		ticks[slot] = _tick
-		ring[0] = positions
-		ring[1] = ticks
-		_trail[id] = ring
+	if _trail_ring != null and players.has(id):
+		_trail_ring.call(&"forget", (players[id] as MmPlayer).entity_id)  # perf-lint: allow dynamic_call (once, when somebody leaves)
 
 
 ## Where [param id] was at [param at] (a fractional tick), or null when the trail does not reach.
 func unlag_position_at(id: StringName, at: float) -> Variant:
-	if _trail_ring == null:
-		return _unlag_position_at_script(id, at)
-	var there: Variant = _trail_ring.call(&"position_at", _trail_keys.get(id, 0), at)  # perf-lint: allow dynamic_call (gs-sim is asked by name; once a body a shot)
-	if trail_verify:
-		var want: Variant = _unlag_position_at_script(id, at)
-		if there != want:
-			trail_differ += 1
-			push_error("MmGame.unlag_position_at: native %s, script %s (%s at %s)" % [there, want, id, at])  # perf-lint: allow string_build (trail_verify only)
-			return want
-	return there
-
-
-## [method unlag_position_at] in script: the specification, and the answer wherever gs-sim does not keep the trail.
-func _unlag_position_at_script(id: StringName, at: float) -> Variant:
-	var ring: Array = _trail.get(id, [])  # perf-lint: allow all (the script fallback; native runs it)
-
-	if ring.is_empty():
+	if _trail_ring == null or not players.has(id):
 		return null
-
-	var positions: PackedVector3Array = ring[0]
-	var ticks: PackedInt32Array = ring[1]
-	var lo := floori(at)
-	var a := lo % UNLAG_HISTORY
-	var b := (lo + 1) % UNLAG_HISTORY
-
-	if ticks[a] != lo:
-		return null
-
-	if ticks[b] != lo + 1:
-		return positions[a]
-
-	return positions[a].lerp(positions[b], at - float(lo))
+	return _trail_ring.position_at((players[id] as MmPlayer).entity_id, at)
 
 
 ## The tick a stab or shot by [param shooter] is judged at: the present less the lag their client
@@ -311,29 +163,21 @@ func body_position(other: MmPlayer) -> Vector3:
 ## The use key going down, for everybody: on a toy looked at (a ray, so only the one in the
 ## middle of the view), else on the nearest door in reach.
 func _advance_use() -> void:
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-		var pressed := player.wants_use and not player.use_was_held
-		player.use_was_held = player.wants_use
-
-		if not pressed or not player.is_alive() or player.watching or map == null:
+	var all := _native_tick
+	if all == null:
+		return
+	var pressed: Array[Variant] = all.uses(players, MmController.HOLD)
+	for id: StringName in pressed:
+		var player: MmPlayer = players.get(id)
+		if map == null or player == null:
 			continue
-
-		# Held is held: somebody an admin froze does not open the door they are facing.
-		if player.controller.has_modifier(MmController.HOLD):
-			continue
-
 		var toy := toy_aimed(player)
-
 		if toy >= 0:
 			var _played := use_toy(toy, id)
 			continue
-
 		if map.doors == null or map.doors.count() == 0:
 			continue
-
 		var index := map.doors.door_for(player.eye_position(), player.aim_direction())
-
 		if index >= 0:
 			var _used := use_door(index, id)
 
@@ -360,18 +204,11 @@ func use_door(index: int, by: StringName) -> bool:
 	if to > 0.5 and user != Vector3.INF:
 		flip = map.doors.flips_for(index, user)
 
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-
-		if not player.is_alive() or player.watching:
-			continue
-
-		if map.doors.sweeps(index, player.controller.state.position, MmPlayer.BODY_RADIUS,
-				player.hull_height(), from, to, 1 if flip else 0):
-			if players.has(by) and not (players[by] as MmPlayer).is_bot:
-				refused.emit(by, "Somebody is in the way of the %s." % map.doors.name_of(index))
-			return false
-
+	var all := _native_tick
+	if all != null and all.blocked(players, map.doors.bound_state(), index, from, to, flip):
+		if players.has(by) and not (players[by] as MmPlayer).is_bot:
+			refused.emit(by, "Somebody is in the way of the %s." % map.doors.name_of(index))
+		return false
 	var open := to > 0.5
 	map.doors.apply(index, open, flip, _tick)
 	door_used.emit(index, open, flip, _tick, by)

@@ -1,8 +1,7 @@
 extends GSNetBehaviour
 
-const MmNetCommand := preload("mm_net_command.gd")
+const MmSeatWire := preload("mm_seat_wire.gd")
 const MmPlayer := preload("../mm_player.gd")
-const MmController := preload("../mm_controller.gd")
 
 ## What a networked player replicates: the movement state (gs-player-controller's own table),
 ## health, what shows in a hand, blood and shirt. Which side somebody is on is deliberately NOT
@@ -70,14 +69,21 @@ var net_warp: int = 0
 ## The last [member net_warp] this mirror acted on.
 var _seen_warp: int = -1
 
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = MmSeatWire.player_work
+
+## Whether [method pull] is this script's own, so gs-sim may pull the predicted player itself. An override is called.
+var pull_native: bool = false
+
 ## Retained, not cleared: a player whose packet was lost keeps moving in a straight line
 ## rather than stopping dead. The controller says the same of its own command.
 var last_move: GSFpsCommand = GSFpsCommand.new()
 
-## The newest command's view lag in ticks, or -1; see [member MmNetCommand.view_lag_q].
+## The newest command's view lag in ticks, or -1; see `mm_net_command.gd` view_lag_q.
 var last_view_lag: float = -1.0
 
-## The hull view the last command named ([MmNetCommand.hull_lag_q], `hull_back`, `hull_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. -1 is no view.
+## The hull view the last command named (`mm_net_command.gd` hull_lag_q, `hull_back`, `hull_span`) and the tick it was for: what the hull rewind moves the other players' hulls by. -1 is no view.
 var last_hull_q: int = -1
 var last_hull_back: int = -1
 var last_hull_span: int = 0
@@ -87,6 +93,9 @@ var last_state_tick: int = -1
 
 
 func _register_net_vars() -> void:
+	use_net_work(_work, "mm_player_net.gd")
+	pull_native = _setup_pull()
+
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -125,131 +134,38 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as MmNetCommand
-
-	if command != null:
-		last_move = command.move
-		last_view_lag = command.view_lag_ticks()
-		last_hull_q = command.hull_lag_q
-		last_hull_back = command.hull_back
-		last_hull_span = command.hull_span
-		last_hull_tick = command.tick
+	if _work != null:
+		_work.apply_input(self, input)
 
 
-## On the authority the whole game ticks as one — every player moves, then the catches, the attacks and the
-## round are decided — so the first behaviour through drives the whole world and the rest find it done. On a
-## predicting client there is one predicted player, and simulating it is the whole of what a client may compute.
+## On the authority the whole game ticks as one: the first behaviour through drives the world, and the bridge says all
+## of them in one call. On a predicting client the one predicted player is all it may compute.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	else:
-		# The prediction: the controller's own tick, with the same hold modifier the server
-		# applies, which travels in the movement state.
-		player.controller.apply_command(last_move.duplicate_command())
-		var game = bridge.game
-		if game.hull_view != null and game.body_rules.solid and game.body_rules.unlag:
-			game.step_against_view(player.player_id, tick, player.controller.simulate_tick.bind(tick, delta))
-		else:
-			player.controller.simulate_tick(tick, delta)
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
-## Authority only: what the simulation left this player as.
+func _setup_pull() -> bool:
+	var stock := get_script() as Script
+	while stock != null and stock.resource_path.get_file() != "mm_player_net.gd":
+		stock = stock.get_base_script()
+	return stock != null and not GSNativeHooks.overridden(self, stock, PackedStringArray(["pull"]), "predicted player pull")
+
+
+## What the simulation left this player as.
 func pull() -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.pull(player.controller.state, self)
-
-	if player.health != null:
-		net_health = player.health.health
-		net_max_health = player.health.max_health
-
-	net_points = player.points
-	net_watching = player.watching
-	net_armed = clampi(player.armed(), 0, 3)
-	net_blood = clampi(player.blood, 0, 7)
-	net_flashlight = player.flashlight
-	net_shirt = clampi(player.shirt, 0, 15)
-	net_attacks = player.attacks & 0xF
-	net_ready_in = clampf(player.ready_in, 0.0, 30.0)
-	net_held = player.controller.has_modifier(MmController.HOLD) if player.controller != null else false
-	net_beacon = player.beacon
-	# Only the server's counts: the client's own warps and ping_ms differ from the snapshot (a predicted pad, replays), so copying them made the prediction disagree with every snapshot (a replay storm).
-	if identity == null or identity.is_authoritative:
-		net_ping = clampi(player.ping_ms, 0, 1023)
-		net_warp = player.warps & 0xF
+	if player != null:
+		MmSeatWire.pull(self)
 
 
-## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top.
+## The server's answer, adopted wholesale: on the owner the rewind half of reconciliation. The node of a predicted
+## player is not moved, because the predictor reads it as what the client is showing.
 func _net_state_applied(tick: int) -> void:
-	if player == null:
-		return
-
-	last_state_tick = tick
-	_forget_the_path()
-	GSFpsNetSync.push(self, player.controller.state)
-	_adopt()
-
-	# NOT the node, on a predicted entity: `receive_snapshot` calls this BEFORE the predictor reconciles, and reconcile
-	# reads the node as "what the client is showing". Moving it here makes the measured error the whole replay distance,
-	# so the correction rate reads as if every snapshot snapped. Two games in this family shipped that line.
-	if identity == null or not identity.is_predicted():
-		player.global_position = player.controller.state.position
+	if player != null:
+		MmSeatWire.applied(self, tick)
 
 
-## A teleport is not a movement, so the interpolator must not draw one. The server counts the
-## times it PUT this player somewhere and a mirror that sees it change drops the track before
-## the new snapshot is added, so the body appears in its corner rather than crossing the sky.
-func _forget_the_path() -> void:
-	if identity == null or identity.is_authoritative or identity.is_predicted():
-		_seen_warp = net_warp
-		return
-
-	if _seen_warp >= 0 and net_warp != _seen_warp and bridge != null:
-		var manager: Variant = bridge.get(&"net")
-		if manager is GSNetManager and (manager as GSNetManager).interpolator != null:
-			(manager as GSNetManager).interpolator.forget(identity.net_id)
-
-	_seen_warp = net_warp
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a property
-## nothing reads and a remote player moves in snapshot-sized steps.
+## Every frame on a remote player.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
-
-
-## The game half of a snapshot, on a mirror: what the server decided about this player.
-func _adopt() -> void:
-	if player == null or identity == null or identity.is_authoritative:
-		return
-
-	if player.health != null:
-		player.health.max_health = maxf(net_max_health, 1.0)
-		player.health.health = net_health
-		player.health.alive = net_health > 0.0
-
-	player.points = net_points
-	player.ping_ms = net_ping
-	player.watching = net_watching
-	player.held_until = 1.0 if net_held else -1.0
-	player.beacon = net_beacon
-	player.blood = net_blood
-	player.flashlight = net_flashlight
-	player.shirt = net_shirt
-	player.ready_in = net_ready_in
-	# What the mirror knows of a hand is what shows: the gun, or a drawn weapon.
-	player.has_gun = net_armed == MmPlayer.ARMED_GUN
-	player.weapon_drawn = net_armed == MmPlayer.ARMED_WEAPON
-	player.attacks = net_attacks
+	if player != null:
+		MmSeatWire.interpolated(self)

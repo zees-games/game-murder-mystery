@@ -158,6 +158,7 @@ func add_player(
 	health.health = health.max_health
 	player.add_child(health)
 	player.health = health
+	health.died.connect(func(damage: GSDamage) -> void: _on_player_died(player, damage))
 
 	if combat != null:
 		combat.register_health(player.entity_id, health)
@@ -174,8 +175,6 @@ func add_player(
 		# No ladders or noclip here; nobody is hurt between rounds (the intermission).
 		fall.context_checks = {&"protected": func() -> bool: return phase == Phase.IDLE}
 		player.add_child(fall)
-
-	health.died.connect(func(damage: GSDamage) -> void: _on_player_died(player, damage))
 
 	players[player_id] = player
 	_rows.reseat()
@@ -248,7 +247,7 @@ func remove_player(player_id: StringName) -> void:
 	players.erase(player_id)
 	_rows.reseat()
 	sides.erase(player_id)
-	bots.forget(player_id)
+	bots.on_left(player_id)
 	_to_respawn.erase(player_id)
 
 	player.queue_free()
@@ -260,7 +259,7 @@ func remove_player(player_id: StringName) -> void:
 		progress.leave(player_id)
 
 	if block_rules != null:
-		block_rules.call(&"forget", player_id)
+		block_rules.forget(player_id)
 	apply_pass_through()
 	player_removed.emit(player_id)
 
@@ -421,25 +420,6 @@ func _set_phase(to: int) -> void:
 	GSLog.debug(CHANNEL, "the round changed phase", {"phase": Phase.keys()[to]})
 
 
-func _advance_phase(delta: float) -> void:
-	if phase == Phase.IDLE:
-		return
-
-	phase_elapsed += delta
-
-	match phase:
-		Phase.GRACE:
-			if phase_elapsed >= grace_limit():
-				play_elapsed = 0.0
-				_set_phase(Phase.PLAY)
-			else:
-				_check_round()
-		Phase.PLAY:
-			play_elapsed += delta
-			_advance_blood()
-			_check_round()
-
-
 ## Rounds still to play on this map, this one included. 1 is the last.
 func rounds_left_on_map() -> int:
 	return maxi(config.rounds_per_map - _rounds_on_map, 1)
@@ -511,7 +491,8 @@ func step_against_view(id: StringName, tick: int, work: Callable) -> void:
 
 func _step(delta: float) -> void:
 	_respawn_the_fallen()
-	_advance_phase(delta)
+	if _clock != null:
+		_clock.mystery(self, delta, _who)
 	_advance_holds()
 	_drive_bots()
 	_advance_use()

@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const MmRoundFrame := preload("mm_round_frame.gd")
 const MmConfig := preload("mm_config.gd")
 const MmController := preload("mm_controller.gd")
 const MmFigure := preload("mm_figure.gd")
@@ -270,11 +271,6 @@ func delta_for_tick() -> float:
 	return 1.0 / float(maxi(tick_rate, 1))
 
 
-## The hull's height now.
-func hull_height() -> float:
-	return controller.tunables.stand_height if controller != null else BODY_HEIGHT
-
-
 ## Where this player's eyes are.
 func eye_position() -> Vector3:
 	var height := EYE_HEIGHT
@@ -291,6 +287,11 @@ func aim_direction() -> Vector3:
 		deg_to_rad(controller.state.pitch), deg_to_rad(controller.state.yaw), 0.0
 	))
 	return -view.z
+
+
+## The hull's height now.
+func hull_height() -> float:
+	return controller.tunables.stand_height if controller != null else BODY_HEIGHT
 
 
 ## The duck-typed lookup other addons ask a carrier for.
@@ -392,38 +393,23 @@ var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure
 ## Draws this player for one frame at [param at], in [param shirt_colour], with what is in
 ## their hand and the blood on them. Returns whether anything was shown.
 func present_body(hidden: bool, at: Vector3, shirt_colour: Color, batch: GSHumanoidFigureBatch = null) -> bool:
-	var shown := not hidden and is_alive() and not watching
+	return MmRoundFrame.one(self, hidden, at, shirt_colour, batch)
 
+
+## Makes the figure, or rebuilds it in the current avatar and [param shirt_colour]. gs-sim's round frame calls it when a body
+## to be drawn has none, or wears the wrong one.
+func build_figure(shirt_colour: Color) -> void:
 	if figure == null:
-		if not shown:
-			return false
 		figure = MmFigure.new()
 		figure.name = "Figure"
 		add_child(figure)
 
 	var atlas := _atlas()
 
-	if figure.atlas != atlas or not figure.team_colour.is_equal_approx(shirt_colour):
-		figure.build(BODY_HEIGHT, atlas, shirt_colour)
+	if figure.atlas == atlas and figure.team_colour.is_equal_approx(shirt_colour):
+		return
 
-	figure.visible = shown
-
-	if shown:
-		figure.hold(armed(), weapon_id)
-		figure.bleed(blood)
-		if attacks != _attacks_drawn and armed() == ARMED_WEAPON:
-			figure.strike()
-		_attacks_drawn = attacks
-		var velocity := controller.state.velocity
-		_motion["on_floor"] = controller.state.mode == GSFpsState.Mode.GROUND
-		_motion["vertical"] = velocity.y
-		_motion["crouched"] = controller.state.crouch_fraction > 0.5
-		# The view's pitch: the upper body and the head follow it.
-		_motion["aim"] = deg_to_rad(controller.state.pitch)
-		figure.set_motion(_motion)
-		figure.pose(at, deg_to_rad(controller.state.yaw), Vector2(velocity.x, velocity.z).length(), batch)
-
-	return shown
+	figure.build(BODY_HEIGHT, atlas, shirt_colour)
 
 
 ## The last [member attacks] the figure swung for.

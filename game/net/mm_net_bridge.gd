@@ -250,10 +250,6 @@ func server_tick(tick: int) -> void:
 	_game_ticked_for = -1
 
 	if net != null:
-		# The toys where the physics left them, before the snapshot goes.
-		for behaviour: MmToyNet in _toy_nets:
-			behaviour.pull()
-
 		_in_server_tick = true
 		net.server_tick(tick)
 		_in_server_tick = false
@@ -279,22 +275,12 @@ func ensure_game_ticked(tick: int) -> void:
 
 	_game_ticked_for = tick
 
-	for session_id in _behaviours:
-		var behaviour: MmPlayerNet = _behaviours[session_id]
-
-		# Only what a peer sent. A bot has no peer and is driven by the game itself, and an
-		# empty command applied over the top of that would stand it still.
-		if behaviour.player != null and behaviour.identity != null \
-				and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
-			behaviour.player.wants_use = behaviour.last_move.is_pressed(MmPlayer.USE_BUTTON)
-			behaviour.player.wants_attack = behaviour.last_move.is_pressed(MmPlayer.ATTACK_BUTTON)
-			behaviour.player.wants_holster = behaviour.last_move.is_pressed(MmPlayer.HOLSTER_BUTTON)
-			behaviour.player.view_lag = behaviour.last_view_lag
-
+	MmSeatWire.commands(_behaviours)
 	game.tick_once(tick)
 	# Every player's feet after this tick, for the next ticks' rewinds.
 	game.hull_view.record(tick)
+	# Players and toys where the tick left them, before the snapshot.
+	MmSeatWire.pull_world(_behaviours, MmSeatWire.NO_BODIES, _toy_nets)
 
 
 ## How far behind [param tick] this client is drawing everybody else, in quarter ticks: what the server rewinds the
