@@ -222,6 +222,14 @@ Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
 If you made one of these maps or assets and want it removed, open an issue.
 
+## Documentation
+
+- [`docs/design.md`](docs/design.md): a round, roles and why they are secret on the wire, the weapon, the gun and its drops, blood, falls and joiners, bots, maps from other games, what...
+- [`docs/doors.md`](docs/doors.md): doors: state, the use key, the sweep, prediction against a door.
+- [`docs/history.md`](docs/history.md): bugs and decisions worth keeping.
+- [`docs/soak.md`](docs/soak.md): the bot soak (./game.sh soak), what it counts as stuck, and the first findings per map.
+- [`docs/testing.md`](docs/testing.md): the five suites, the rules for a check, rendering.
+
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney art is CC0, which is public domain.

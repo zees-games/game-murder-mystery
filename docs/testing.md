@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Testing
 
 `./game.sh test` parses every script and runs all seven suites; `python3 ../murder-mystery-maps/tools/build_maps.py --check` confirms our maps are what the builder writes. On the VMs every run goes through `heavy -- …`, one suite at a time.

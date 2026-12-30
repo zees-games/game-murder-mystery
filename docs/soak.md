@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Bot soak
 
 `./game.sh soak [map] [minutes]` runs `tools/soak.tscn`: eight stand-ins (`game/mm_bots.gd`) play rounds on one map of a real `MmGame` (round 150 s, grace 8 s, 32 Hz), driven by gs-bot's `GSBotSoak` with gs-spawn's `GSSpawnWatch` for stuck and fell-out verdicts. The report is `.godot/test-logs/soak-<map>.json` and one `SOAK {...}` line; the exit code is 1 on failure. It needs the gitignored `addons/gs_spawn` link and a `godot --import`.
