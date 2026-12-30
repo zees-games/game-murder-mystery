@@ -21,9 +21,6 @@ game/mm_avatars.gd::stock_avatar::hot_gdscript	3
 game/mm_avatars.gd::stock_index::hot_gdscript	1
 game/mm_bindings.gd::make::hot_gdscript	14
 game/mm_bot_chat.gd::line::hot_gdscript	13
-game/mm_bots.gd::_sees::hot_gdscript	5
-game/mm_bots.gd::drive::hot_gdscript	27
-game/mm_bots.gd::forget::hot_gdscript	1
 game/mm_bots_state.gd::_begin_annotation::hot_gdscript	33
 game/mm_bots_state.gd::_cache_path::hot_gdscript	1
 game/mm_bots_state.gd::_cfg::hot_gdscript	2
@@ -137,7 +134,6 @@ game/mm_figure.gd::held_node::hot_gdscript	1
 game/mm_figure.gd::hold::hot_gdscript	21
 game/mm_figure.gd::strike::hot_gdscript	2
 game/mm_flashlight.gd::starts_on::hot_gdscript	3
-game/mm_game.gd::_advance_blood::hot_gdscript	9
 game/mm_game.gd::_bench::hot_gdscript	6
 game/mm_game.gd::_decision::hot_gdscript	1
 game/mm_game.gd::_draw_roles::hot_gdscript	22
@@ -204,7 +200,6 @@ game/mm_game_state.gd::_local_permit::hot_gdscript	1
 game/mm_game_state.gd::ensure_runtime::hot_gdscript	4
 game/mm_game_state.gd::round_limit::hot_gdscript	2
 game/mm_game_state.gd::team_of::hot_gdscript	1
-game/mm_game_stomp.gd::_resolve_stomps::hot_gdscript	25
 game/mm_game_stomp.gd::_watch_world::hot_gdscript	10
 game/mm_game_use.gd::_advance_doors::hot_gdscript	3
 game/mm_game_use.gd::_advance_flashlights::hot_gdscript	8
@@ -214,7 +209,6 @@ game/mm_game_use.gd::_carry::hot_gdscript	3
 game/mm_game_use.gd::_forget_trail::hot_gdscript	2
 game/mm_game_use.gd::_launch::hot_gdscript	3
 game/mm_game_use.gd::_record_trail::hot_gdscript	3
-game/mm_game_use.gd::_trail_table::hot_gdscript	8
 game/mm_game_use.gd::apply_door::hot_gdscript	2
 game/mm_game_use.gd::body_position::hot_gdscript	5
 game/mm_game_use.gd::flashlight_conf::hot_gdscript	5

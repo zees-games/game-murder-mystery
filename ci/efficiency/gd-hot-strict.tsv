@@ -11,12 +11,8 @@ game/mm_game_map.gd::_lay_out_map::unported_gdscript	22
 game/mm_game_map.gd::_start_map_ready::unported_gdscript	1
 game/mm_game_state.gd::asked_changes::unported_gdscript	5
 game/mm_game_state.gd::asked_start_map::unported_gdscript	2
-game/mm_game_stomp.gd::_resolve_stomps::unported_gdscript	28
 game/mm_player.gd::_tick_controller::unported_gdscript	9
 game/mm_player.gd::before_tick::unported_gdscript	8
 game/mm_player.gd::move_tick::unported_gdscript	2
-game/mm_rows.gd::_seat::unported_gdscript	17
 game/mm_rows.gd::ready::unported_gdscript	17
 game/mm_rows.gd::reseat::unported_gdscript	1
-game/mm_rows.gd::stomp_near::unported_gdscript	30
-game/mm_rows.gd::tick::unported_gdscript	30
