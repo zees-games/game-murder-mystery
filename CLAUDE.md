@@ -55,7 +55,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 - **No weapon in the grace**: `set_weapon_drawn` refuses with a line, and `attack_now` needs PLAY, the cooldown, and `draw_seconds` since the draw.
 - **A miss drops the gun** (`drop_on_miss`) at the shooter's feet, and they may not pick one up again this round (`gun_banned`); a murderer never may. A drop below the map goes to a spawn.
 - **Shooting a bystander** drops the gun too (`drop_on_innocent`) and, with `innocent_kills_shooter`, kills the shooter.
-- **Blood** is `MmGame._advance_blood`: none until `blood_seconds` before the end, then `blood_stages` steps to the whole at the buzzer, plus one a kill with `blood_per_kill`. It is 0..7 on the wire (`net_blood`), everybody's.
+- **Blood** is gs-sim's (`GSSimRoundClock.mystery`): none until `blood_seconds` before the end, then `blood_stages` steps to the whole at the buzzer, plus one a kill with `blood_per_kill`. It is 0..7 on the wire (`net_blood`), everybody's.
 - **A fall is a respawn**, gun kept, never a death; a joiner during PLAY is benched (watching) until the next draw.
 - **The draw**: murderers by `GSTeamRotation` RANDOM over a history (nobody twice running when anybody else can be), gunners at random from the rest. `forced_roles` overrides it for a suite or an operator; it is empty in play.
 - **A bot knows of a person only by its own eyes and ears** (`MmBots._sees`, the deaths it saw or heard); a murderer bot knows its fellow murderers and nothing else. Never hand a bot the server's truth about roles.

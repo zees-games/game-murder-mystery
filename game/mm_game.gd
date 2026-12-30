@@ -431,23 +431,6 @@ func grace_limit() -> float:
 	return minf(asked, config.grace_seconds) if asked > 0.0 else config.grace_seconds
 
 
-## The blood on the murderers: none until [member MmConfig.blood_seconds] before the end, then
-## rising in [member MmConfig.blood_stages] steps to the whole of it at the buzzer, with a step
-## more for each kill when [member MmConfig.blood_per_kill].
-func _advance_blood() -> void:
-	var stages := config.blood_stages
-	var timed := 0
-
-	if config.blood_seconds > 0.0:
-		var into := config.blood_seconds - (round_limit() - play_elapsed)
-		if into > 0.0:
-			timed = clampi(int(ceil(into / config.blood_seconds * float(stages))), 1, stages)
-
-	for player in players_on(MURDERERS):
-		var from_kills := player.kills if config.blood_per_kill and config.blood_seconds > 0.0 else 0
-		player.blood = mini(timed + from_kills, stages)
-
-
 func _physics_process(delta: float) -> void:
 	if not authoritative or match_node == null or external_tick:
 		return

@@ -44,7 +44,7 @@ What decides it: a client that drew every field it was sent would still not know
 
 ## Blood
 
-`_advance_blood` per tick: none until `blood_seconds` before the buzzer, then rising in `blood_stages` steps to the whole of it at the buzzer, and one stage more for each kill with `blood_per_kill`. It is drawn by `MmFigure` as dark patches on the shirt and hands, 0..7 on the wire. Blood is the clock's way of breaking a stalemate: a murderer who waited too long is marked.
+gs-sim's `GSSimRoundClock.mystery` per tick: none until `blood_seconds` before the buzzer, then rising in `blood_stages` steps to the whole of it at the buzzer, and one stage more for each kill with `blood_per_kill`. It is drawn by `MmFigure` as dark patches on the shirt and hands, 0..7 on the wire. Blood is the clock's way of breaking a stalemate: a murderer who waited too long is marked.
 
 ## The flashlight
 
