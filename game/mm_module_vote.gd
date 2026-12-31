@@ -114,7 +114,7 @@ func _wire_vote_callbacks(world: MmGame) -> void:
 		elif server != null:
 			server.broadcast_message(line)
 	vote.is_admin_fn = func(voter: StringName) -> bool:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	vote.ballot_fn = func(state: Dictionary) -> void:
 		if server == null:
@@ -127,7 +127,7 @@ func _wire_vote_callbacks(world: MmGame) -> void:
 				&"", "", float(state.get("seconds", -1.0)), MAP_BALLOT_TOPIC, data
 			))
 	vote.people_fn = func(voter: StringName) -> Dictionary:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:
 			return {}
@@ -179,7 +179,7 @@ func _wire_progress(world: MmGame) -> void:
 	# and a restart; see [MmProgress].
 	if world.progress != null:
 		world.progress.durable_key_fn = func(id: StringName) -> String:
-			var session := server.session_by_userid(MmNetBridge.session_of(id)) \
+			var session: GSClientSession = server.session_by_userid(MmNetBridge.session_of(id)) \
 				if server != null else null
 			return String(stats_feed.key_for(session)) if session != null and stats_feed != null else ""
 
@@ -355,18 +355,6 @@ func _cmd_reload(ctx: GSCmdContext) -> void:
 
 	ctx.reply("%d documents read; %d refused. The next map draws from them." % [
 		loaded, world.catalogue.refused.size()])
-
-
-## This game's columns on the Tab board: the points, and the PUBLIC side (everybody in the round
-## is the same), because the board is sent to every client.
-func _game_board_fields(session: Object) -> Dictionary:
-	var world := game as MmGame
-	var who: MmPlayer = world.players.get(MmNetBridge.player_key(int(session.get(&"userid")))) if world != null and session != null else null
-
-	if who == null:
-		return {}
-
-	return {"points": who.points, "team": MmNetBridge.public_side(world.team_of(who.player_id))}
 
 
 func describe() -> Dictionary:
