@@ -435,7 +435,6 @@ game/net/mm_events.gd::write_map_parts::alloc	3
 game/net/mm_events.gd::write_map_parts::untyped_array	1
 game/net/mm_hull_view.gd::<members>::untyped_array	1
 game/net/mm_hull_view.gd::_init::untyped_array	1
-game/net/mm_hull_view.gd::_view_of::alloc	1
 game/net/mm_hull_view.gd::record::alloc	1
 game/net/mm_net_bridge.gd::_input_copies::alloc	1
 game/net/mm_net_bridge.gd::_input_copies::untyped_array	2
