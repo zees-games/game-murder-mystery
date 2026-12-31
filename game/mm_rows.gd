@@ -1,9 +1,9 @@
 extends RefCounted
 
 ## The players' movement tick as one native loop: gs-player-controller's roster rows, one row a player, walked by
-## GSSimRosterLanes. Each body takes its command ([method MmPlayer.before_tick]), then everybody moves in one call, each against
-## the hulls its own view drew when the rules ask. [method ready] is false on an older addon or gs-sim, and while a subclass
-## keeps a step of its own: the game then ticks each player itself. A tick on which a toy throws anybody is such a tick too.
+## GSSimRosterLanes. Who sits in which row is decided here when somebody joins or leaves; gs-sim runs the tick
+## (murder/world.rs), and steps each player alone while a subclass keeps a step of its own. A subclass's own `ready` or
+## `tick` is still called.
 
 const MmPlayer := preload("mm_player.gd")
 const MmController := preload("mm_controller.gd")
@@ -35,29 +35,6 @@ func reseat() -> void:
 	_stale = true
 
 
-## Whether [method tick] may run for [param players] now.
-# hot-script: a handful of flags a tick, no loop over players
-func ready(players: Dictionary) -> bool:  # perf-lint: allow untyped_array the game's own table
-	if _rows == null or _gather == null:
-		return false
-	if _stale or _seated.size() != players.size():
-		_on_roster_changed(players)
-	if not _usable or not (_game.get(&"config") as Object).get(&"native_player_walk"):  # perf-lint: allow dynamic_call the game, held untyped to keep the scripts apart; once a tick
-		return false
-	var rules: GSPlayerBodyRules = _game.get(&"body_rules")  # perf-lint: allow dynamic_call once a tick
-	var hulls: RefCounted = _game.get(&"hull_view")  # perf-lint: allow dynamic_call once a tick
-	var view: GSPlayerHullView = null
-	if hulls != null:
-		view = hulls.get(&"view")  # perf-lint: allow dynamic_call once a tick
-		# A client's hulls come from its interpolator, which the rows cannot ask.
-		if rules.solid and rules.unlag and not view.is_server:
-			return false
-	_rows.set(&"rules", rules)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	_rows.set(&"view", view)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	_rows.set(&"bodies", players)  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-	return _rows.call(&"ready")  # perf-lint: allow dynamic_call an addon script older pins lack; once a tick
-
-
 func _on_roster_changed(players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table
 	_stale = false
 	_seated.clear()
@@ -80,10 +57,3 @@ func _on_roster_changed(players: Dictionary) -> void:  # perf-lint: allow untype
 			_usable = false
 	if _usable:
 		_rows.call(&"set_rows", controllers, nodes, _ids)
-
-
-## Ticks everybody alive and in play in one native call: the commands, the falls and the views, then the walk. A fall fast
-## enough to stomp is noted in [param falls]; the tick a toy throws somebody, each goes through `step_against_view`.
-# native-twin: GSSimHideRound.step_rows
-func tick(tick_number: int, delta: float, falls: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own table
-	_gather.step_rows(_game, _rows, _seated, _ids, tick_number, delta, falls, _own_launch)

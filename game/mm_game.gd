@@ -355,7 +355,6 @@ func _on_round_ended(number: int, winner: int, _outcome: int) -> void:
 	GSLog.info(CHANNEL, "round over", {"number": number, "winner": _winner_name})
 
 
-
 ## Who is the murderer and who has the gun this round, and everybody's shirt.
 ## Murderers by [GSTeamRotation] over a history, gunners at random from the rest;
 ## [member forced_roles] overrides the draw for the people it names.
@@ -429,40 +428,10 @@ func current_tick() -> int:
 	return _tick
 
 
-## Simulated seconds, from the tick. What every timer in the game counts.
 ## A stand-in's chat line, from MmBots.
 func bot_say(id: StringName, text: String) -> void:
 	if players.has(id) and text != "":
 		bot_said.emit(id, text)
-
-
-## Runs [param work] (a mover's step, at [param tick]) against the hulls where the mover's own view drew them when the rules ask (mp_solidplayers_unlag), else as it is.
-func step_against_view(id: StringName, tick: int, work: Callable) -> void:
-	if hull_view != null and body_rules.solid and body_rules.unlag:
-		hull_view.around(id, tick, work)
-	else:
-		work.call()
-
-
-## Everybody alive and in play moves: one native loop (mm_rows.gd), or each in turn here.
-# hot-script: the loop below runs only where the native rows cannot (an older addon or gs-sim, a subclass's own step)
-func _move_players(delta: float) -> void:
-	if _rows.ready(players):
-		_rows.tick(_tick, delta, _pre_vy)
-		return
-
-	for id: StringName in players:
-		var player: MmPlayer = players[id]
-
-		if player.is_alive() and not player.watching:
-			# Only a fall that can stomp is kept: nothing to resolve (and no hull list) on other ticks.
-			if stomp.rules.enabled and -player.controller.state.velocity.y >= stomp.rules.min_speed:
-				_pre_vy[id] = player.controller.state.velocity.y
-
-			if hull_view != null and body_rules.solid and body_rules.unlag:
-				step_against_view(id, _tick, player.simulate.bind(_tick, delta))  # perf-lint: allow dynamic_call the script loop, moved from _step
-			else:
-				player.simulate(_tick, delta)
 
 
 ## A fall below the map is not the end of anybody: they start again at a spawn point, with what

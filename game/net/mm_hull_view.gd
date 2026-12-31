@@ -4,10 +4,8 @@ extends RefCounted
 ## A command names how far behind its tick the sender drew the others and the snapshot pair it drew between ([MmNetCommand.hull_lag_q], `hull_back`, `hull_span`, kept per player as `MmPlayerNet.last_hull_*`). The server answers from its per-tick ring of feet, the client from the interpolator's samples of the same two ticks, so the hull a bump meets is the same one on both. This is the movement half only: a stab and a shot are still judged by `MmGame.unlag_tick_for` against the game's own trail.
 ## The bodies it moves are `MmGame.players` (each has its `SolidHull` from `GSPlayerBodyRules.apply_hull`). A stand-in or a player with no command sends no view and its step runs against the present.
 
-const MmRoundFrame := preload("../mm_round_frame.gd")
 const MmNetCommand := preload("mm_net_command.gd")
 const MmPlayerNet := preload("mm_player_net.gd")
-const MmPlayer := preload("../mm_player.gd")
 
 ## The shared view: `counts`, `capacity` and `rewind` are read off it.
 var view := GSPlayerHullView.new()
@@ -27,25 +25,6 @@ func _init(game: Object, net: GSNetManager, behaviours: Dictionary) -> void:
 	view.snap_fn = _snap
 	view.view_fn = _view_of
 	view.client_fn = _drawn_feet
-
-
-## Runs [param work] for [param mover]'s step at [param tick] with the other hulls where the mover's last command said they were drawn.
-func around(mover: StringName, tick: int, work: Callable) -> Variant:
-	return view.around(_game.body_rules, mover, _game.players, tick, work)
-
-
-## Server, after the tick's moves: every player's feet on the wire's grid. Kept while players are solid, so turning `mp_solidplayers_unlag` on finds history already there.
-func record(tick: int) -> void:
-	if not _game.body_rules.solid:
-		return
-
-	var config: Object = _game.combat.config if _game.combat != null else null
-	var max_rewind_sec: float = config.max_rewind_ms / 1000.0 if config != null else 1.0
-	view.capacity = ceili(max_rewind_sec * float(_game.tick_rate)) + 4
-	var native := MmRoundFrame.native
-
-	if native != null:
-		view.record(tick, native.feet_of(_game.players))
 
 
 ## Client, building a command for [param tick]: the lag and bracket as this client draws the others now, kept on [param mine] (its own behaviour) for the predicted step. Leaves none when the rules are off or the interpolator is not running yet.

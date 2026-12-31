@@ -9,7 +9,8 @@ const MmAvatars := preload("mm_avatars.gd")
 
 ## One person: how they move, what they carry, and how much blood is on them. Everybody looks
 ## alike; only [member armed] and a murderer's [member blood] differ, and the real role
-## ([member team]) is the server's. Stabs and shots are measured in `mm_game.gd`; health is gs-combat's.
+## ([member team]) is the server's. Their tick, eyes and aim are gs-sim's (murder/player.rs), stabs and shots too
+## (murder/attack.rs); health is gs-combat's.
 
 ## Metres above a player's feet that their eyes are.
 const EYE_HEIGHT := 1.6
@@ -36,12 +37,6 @@ const ARMED_GUN := 2
 ## The use key, in the movement command's buttons: one gs-player-controller leaves to games,
 ## so it rides in every input packet with the movement and needs no field of its own.
 const USE_BUTTON := GSFpsCommand.BUTTON_USER_0
-
-const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
-
-## gs-player-controller's roster walk (its API 79), one for all players. Null on an older addon.
-static var walk: RefCounted = null
-static var _walk_looked := false
 
 @export var player_id: StringName = &"local"
 @export var display_name: String = "Player"
@@ -222,79 +217,6 @@ static func register_actions(p_sampler: GSFpsSampler = null) -> void:
 	var _added := GSFpsSampler.register_default_actions(p_sampler)
 
 
-## One simulated tick. On the server and offline; a client predicts through its behaviour.
-func simulate(tick: int, delta: float) -> void:
-	if before_tick(delta):
-		move_tick(tick, delta)
-
-
-## The tick's first half: the local player's command. False when the body does not move this tick.
-# hot-script: one player's command and overrides; the movement is GSSimRosterLanes
-func before_tick(delta: float) -> bool:
-	# The world calls this by name, so a body the load gate froze is skipped here.
-	if is_inside_tree() and not can_process():
-		return false
-
-	if sampler != null:
-		# Settling under the cover runs the body with its input off (falls, lands, no keys).
-		var gate := GSLoadGate.of(self) if is_inside_tree() else null
-		# Sampled even when off, so presses latched meanwhile are consumed, not replayed later.
-		var command := sampler.sample(delta)
-		controller.apply_command(
-			command if (gate == null or gate.is_open()) and not input_off else GSFpsCommand.new())
-
-	return true
-
-
-## The tick's second half: the movement, and the body on its feet.
-# hot-script: a toy throw's or an older library's tick of one player
-func move_tick(tick: int, delta: float) -> void:
-	_tick_controller(tick, delta)
-	global_position = controller.state.position
-
-
-## The controller's tick: through the roster walk while `native_player_walk` is on, or its own. Its own too on a tick a toy
-## throws them, and always for a controller script that extends this game's, whose hooks may do anything.
-# hot-script: hands the tick to the roster walk, whose motor is GSSimServerTick
-func _tick_controller(tick: int, delta: float) -> void:
-	var walking: bool = config != null and config.native_player_walk and controller.get_script() == MmController
-	if walking and not _walk_looked:
-		_walk_looked = true
-		if ResourceLoader.exists(ROSTER_WALK):
-			walk = (load(ROSTER_WALK) as GDScript).new()
-	if walk == null or not walking or controller.is_thrown(tick):
-		controller.simulate_tick(tick, delta)
-		return
-	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
-
-
-func delta_for_tick() -> float:
-	return 1.0 / float(maxi(tick_rate, 1))
-
-
-## Where this player's eyes are.
-func eye_position() -> Vector3:
-	var height := EYE_HEIGHT
-
-	if controller != null and controller.state.crouch_fraction > 0.0:
-		height = lerpf(EYE_HEIGHT, BODY_CROUCH - 0.15, controller.state.crouch_fraction)
-
-	return controller.state.position + Vector3(0.0, height, 0.0)
-
-
-## Which way they are looking, as a unit vector. From yaw and pitch, never a camera.
-func aim_direction() -> Vector3:
-	var view := Basis.from_euler(Vector3(
-		deg_to_rad(controller.state.pitch), deg_to_rad(controller.state.yaw), 0.0
-	))
-	return -view.z
-
-
-## The hull's height now.
-func hull_height() -> float:
-	return controller.tunables.stand_height if controller != null else BODY_HEIGHT
-
-
 ## The duck-typed lookup other addons ask a carrier for.
 func component(type_name: StringName) -> Object:
 	match String(type_name):
@@ -336,14 +258,6 @@ func reset_round() -> void:
 
 	if controller != null:
 		var _let_go := controller.remove_modifier(MmController.HOLD)
-
-
-func _speed_scale() -> float:
-	return config.murderer_speed_scale if config != null and team == MURDERER_TEAM else 1.0
-
-
-func is_alive() -> bool:
-	return health == null or health.alive
 
 
 # Drawing (client side)

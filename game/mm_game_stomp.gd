@@ -1,7 +1,7 @@
 extends "mm_game_death.gd"
 
-## Damage from the world and from heads: the stomp rule and the fall below the map, of
-## [code]mm_game.gd[/code]. Path-based base, no class_name.
+## Damage from heads: the stomp rule of [code]mm_game.gd[/code]. The walk and the fall below the map are gs-sim's
+## (murder/world.rs). Path-based base, no class_name.
 
 const MmRows := preload("mm_rows.gd")
 
@@ -23,18 +23,3 @@ func _on_stomped(player: MmPlayer, victim_id: int) -> void:
 	var _applied := combat.apply_damage(blow)
 	if stomp.rules.bounce > 0.0 and not blow.refused:
 		state.velocity.y = stomp.rules.bounce
-
-
-## Somebody below the map has fallen. A height test, not a trigger volume: something falling
-## fast crosses a thin trigger between two ticks without ever being inside it.
-func _watch_world() -> void:
-	var all := _native_tick
-	if map == null or map.doc.is_empty() or all == null:
-		return
-	var below: Array[Variant] = all.fallen(players, map.kill_height())
-	for id: StringName in below:
-		var player: MmPlayer = players[id]
-		var fall := GSDamage.make(0, player.entity_id, player.health.max_health * 10.0, null)
-		fall.tick = _tick
-		fall.context = {"why": DIED_FELL}
-		var _applied := combat.apply_damage(fall)
