@@ -4,9 +4,6 @@ extends "mm_module_vote.gd"
 ## cannot have one, and [method GSModuleHost.load_module] takes a PATH and constructs it.
 ## [GSGameModule] declares CHANNEL, so none here.
 
-## Seconds between checks of how many people are in the round.
-const ROSTER_INTERVAL := 2.0
-
 ## Where the services keep punishments; empty is `user://murder_punishments.json`. Static, because
 ## gs-server constructs the module from a path, so no instance exists for a host to set a field on.
 static var punishments_file: String = ""
@@ -314,19 +311,6 @@ func _avatar_action_veto(peer_id: int, _id: String) -> bool:
 		return false
 	var who: MmPlayer = world.players.get(MmNetBridge.player_key((bridge as MmNetBridge).player_for_peer(peer_id)))
 	return who != null and who.team == MmGame.MURDERERS
-
-
-## The vote clock, roster timer and pings, in gs-sim.
-var _round: Object = ClassDB.instantiate(&"GSSimRoundModule")
-
-
-func _game_tick(_tick: int, delta: float) -> void:
-	_round.game_tick(self, delta, ROSTER_INTERVAL)
-
-
-## Each session's ping onto its player, for the Tab board. gs-server already keeps it.
-func _note_pings() -> void:
-	_round.note_pings(self)
 
 
 func _keep_the_round_full() -> void:
