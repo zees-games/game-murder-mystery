@@ -1,4 +1,14 @@
-extends GSGameNetIo
+extends GSSimMmBridge
+
+const _io_result := GSResult
+const Movement := GSFpsNetSync
+const FpsCommand := GSFpsCommand
+const Death := GSPlayerDeath
+const CHAT_KINDS := GSChatMessage.KIND_NAMES
+const RoundFrame := preload("../mm_round_frame.gd")
+var net: GSNetManager = null
+var link: Node = null
+var rtt_source: Callable = Callable()
 
 ## The state of [code]mm_net_bridge.gd[/code]: constants, signals and variables, with the lookups and sends
 ## every other part uses. Path-based base, no class_name.
@@ -181,39 +191,7 @@ func _send_map(peer_id: int) -> void:
 		_tell(peer_id, message[0], message[1])
 
 
-## How every gs-net message reaches a peer, routed by delivery, not kind: snapshots unreliable, the
-## rest reliable on the call that matches this end, else client requests are dropped. One peer, never
-## zero: `net.send(msg, 0)` broadcasts in gs-net, so a missing id would leak a private message.
-func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	if peer_id <= 0 or net == null or body.is_empty():
-		return
-
-	net.send(MmEvent.new(kind, body), peer_id)
-
-
-## To every peer that has said it is ready, and to nobody else.
-# An empty body is dropped: it decodes on the far end as a valid message about nothing.
-func _broadcast(kind: int, body: PackedByteArray) -> void:
-	if net == null or not net.is_server or body.is_empty():
-		return
-
-	for peer_id in _ready_peers.keys():
-		_tell(int(peer_id), kind, body)
-
-
 ## The side everybody else is told somebody is on: a bystander, whatever they are. 0 stays 0
 ## (not playing).
 static func public_side(side: int) -> int:
 	return MmGame.BYSTANDERS if side > 0 else 0
-
-
-func _clock_body() -> PackedByteArray:
-	return MmEvents.write_clock(
-		game.round_number,
-		game.phase_elapsed,
-		game.play_elapsed,
-		game.phase,
-		game.alive_total(),
-		game.alive_on(MmGame.MURDERERS),
-		game.sides_are_playable()
-	)

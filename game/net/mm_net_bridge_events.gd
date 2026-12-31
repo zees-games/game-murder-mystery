@@ -390,18 +390,3 @@ func _claim_local_player() -> void:
 		"session": local_player_id, "net_id": mine.identity.net_id,
 	})
 	var _changed := net.registry.change_owner(mine.identity.net_id, claimed)
-
-
-func _apply_clock(reader: GSNetReader) -> void:
-	var clock := MmEvents.read_clock(reader)
-
-	if not bool(clock["ok"]):
-		return
-
-	game.round_number = int(clock["round"])
-	game.phase_elapsed = float(clock["elapsed"])
-	game.play_elapsed = float(clock["play_elapsed"])
-	game.phase = int(clock["phase"])
-	game.remote_alive = int(clock["alive"])
-	game.remote_murderers = int(clock["murderers"])
-	game.remote_playable = bool(clock["playable"])

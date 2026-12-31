@@ -26,74 +26,12 @@ const HULL_BACK_BITS := 10
 const HULL_SPAN_BITS := 6
 
 
-func _write(writer: GSNetWriter) -> void:
-	move.write(writer)
-	var lagged := move.buttons != 0 and view_lag_q >= 0
-	writer.write_bool(lagged)
-	if lagged:
-		writer.write_uint(clampi(view_lag_q, 0, MAX_VIEW_LAG_Q), VIEW_LAG_BITS)
-	# Appended after the stab/shot lag, as every addition to this wire is.
-	var hulled := hull_lag_q >= 0
-	writer.write_bool(hulled)
-	if hulled:
-		writer.write_uint(clampi(hull_lag_q, 0, MAX_HULL_LAG_Q), HULL_LAG_BITS)
-		var bracketed := hull_back >= 0
-		writer.write_bool(bracketed)
-		if bracketed:
-			writer.write_uint(clampi(hull_back, 0, (1 << HULL_BACK_BITS) - 1), HULL_BACK_BITS)
-			writer.write_uint(clampi(hull_span, 0, (1 << HULL_SPAN_BITS) - 1), HULL_SPAN_BITS)
-
-
-## [method _read] as rows of kind, bits, min and max ([code]GSNetReader.Field[/code] by number), so gs-sim reads a packet's commands in one call.
-## Change it with [method _write]: a debug build says so when the two differ.
-const _WIRE_ROWS: PackedFloat64Array = [
-	14, 1, 0, 0, 0, VIEW_LAG_BITS, 0, 0,
-	14, 4, 0, 0, 0, HULL_LAG_BITS, 0, 0, 14, 2, 0, 0, 0, HULL_BACK_BITS, 0, 0, 0, HULL_SPAN_BITS, 0, 0,
-]
-const _WIRE_NAMES: PackedStringArray = ["", "view_lag_q", "", "hull_lag_q", "", "hull_back", "hull_span"]
-
-
 func _wire_layout() -> PackedFloat64Array:
-	# Empty with an older gs-player-controller: _read reads.
-	return move.call(&"wire_layout", _WIRE_ROWS) if move.has_method(&"wire_layout") else PackedFloat64Array()  # perf-lint: allow dynamic_call once per script, an older addon lacks it
+	return stock_layout()
 
 
 func _wire_names() -> PackedStringArray:
-	return move.call(&"wire_names", "move", _WIRE_NAMES) if move.has_method(&"wire_names") else PackedStringArray()  # perf-lint: allow dynamic_call once per script, an older addon lacks it
-
-
-func _read(reader: GSNetReader) -> void:
-	move = GSFpsCommand.new()
-	move.read(reader)
-	view_lag_q = reader.read_uint(VIEW_LAG_BITS) if reader.read_bool() else -1
-	hull_lag_q = -1
-	hull_back = -1
-	hull_span = 0
-	if reader.read_bool():
-		hull_lag_q = reader.read_uint(HULL_LAG_BITS)
-		if reader.read_bool():
-			hull_back = reader.read_uint(HULL_BACK_BITS)
-			hull_span = reader.read_uint(HULL_SPAN_BITS)
-
-
-## Not optional. Quantisation bounds each field; it cannot bound the relationship between
-## them, and a move vector of (1, 1) is 41% more speed than anybody else — somebody who crosses
-## a room before the murderer can turn round.
-func _sanitise() -> void:
-	move.sanitise()
-	view_lag_q = clampi(view_lag_q, -1, MAX_VIEW_LAG_Q)
-	hull_lag_q = clampi(hull_lag_q, -1, MAX_HULL_LAG_Q)
-	hull_back = clampi(hull_back, -1, (1 << HULL_BACK_BITS) - 1)
-	hull_span = clampi(hull_span, 0, (1 << HULL_SPAN_BITS) - 1)
-
-
-## A silent player lets go: the default neutralises `move`, and the views are dropped here.
-func _neutralise() -> void:
-	super()
-	view_lag_q = -1
-	hull_lag_q = -1
-	hull_back = -1
-	hull_span = 0
+	return stock_names()
 
 
 ## The view lag in ticks, or -1 for none sent.
