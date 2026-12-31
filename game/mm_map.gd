@@ -64,6 +64,7 @@ func _after_environment() -> void:
 	_weather = GSWeather.new()
 	_weather.name = "Weather"
 	add_child(_weather)
+	_weather.add_child(GSSimMapWeatherNode.new(), false, Node.INTERNAL_MODE_BACK)
 	if sky_rules != null:
 		sky_rules.drive(_weather, seconds_fn)
 	if not doc.has("weather"):
@@ -81,12 +82,6 @@ func _on_clear() -> void:
 
 func _describe_counts() -> PackedStringArray:
 	return PackedStringArray(["doors      %d" % (doc.get("doors", []) as Array).size()])
-
-
-## The weather's frame: a drawn map advances it from the viewport's camera.
-func _process(delta: float) -> void:
-	if _weather != null:
-		_weather.advance_with_camera(delta)
 
 
 ## Where seat [param seat] of [param side] starts: the map's own spawns, with a saved F9 edit over them.
