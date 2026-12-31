@@ -31,7 +31,7 @@ Captured in-game at 1280x720 on Factory Winter.
 
 Download the bundle from the [Releases page](https://github.com/zees-games/game-murder-mystery/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
 
-1. Install [Godot 4.7](https://godotengine.org/download).
+1. Install [Godot 4.7+](https://godotengine.org/download).
 2. Download `game-murder-mystery-<version>-bundle.zip` and unzip it.
 3. In Godot, choose Import, pick `project.godot` in the unzipped folder, and press play. The first open imports every asset, which takes a few minutes.
 
@@ -47,7 +47,7 @@ A plain `git clone` of this repository does not run on its own: the addons are s
 
 ### For developers: GameSpice bootstrap
 
-You need [Godot 4.7](https://godotengine.org/download). The game uses many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which lists this game in its project table. It clones each project and links the addons and map packs into it. Then:
+You need [Godot 4.7+](https://godotengine.org/download). The game uses many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which lists this game in its project table. It clones each project and links the addons and map packs into it. Then:
 
 ```bash
 cd projects/game-murder-mystery
