@@ -37,9 +37,3 @@ func _wire_names() -> PackedStringArray:
 ## The view lag in ticks, or -1 for none sent.
 func view_lag_ticks() -> float:
 	return float(view_lag_q) * 0.25 if view_lag_q >= 0 else -1.0
-
-
-func _equals(other: GSNetInput) -> bool:
-	var them := other as MmNetCommand
-	return them != null and move.equals(them.move) and view_lag_q == them.view_lag_q \
-			and hull_lag_q == them.hull_lag_q and hull_back == them.hull_back and hull_span == them.hull_span
