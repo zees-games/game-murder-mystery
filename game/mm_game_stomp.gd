@@ -11,14 +11,6 @@ var _rows := MmRows.new(self)
 var _landed: RefCounted = GSNativeHooks.make(&"GSSimHideRound", "nobody is stomped on")
 
 
-## After everybody moved: a player who came down onto another's head hurts them (cvars `sv_stomp*`, off by
-## default), and bounces. Server-side; a client sees the health arrive.
-# native-twin: GSSimHideRound.resolve_stomps
-func _resolve_stomps() -> void:
-	if _landed != null:
-		_landed.resolve_stomps(self, _pre_vy, MmPlayer, GSStomp)
-
-
 ## [param player] landed on [param victim_id]: the damage, and the bounce unless it was refused.
 func _on_stomped(player: MmPlayer, victim_id: int) -> void:
 	if not player.is_alive():

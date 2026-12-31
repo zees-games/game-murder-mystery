@@ -71,18 +71,6 @@ func use_toy(index: int, by: StringName) -> bool:
 	return map.toys.use(index, player.eye_position(), player.aim_direction())
 
 
-## Everybody against the toys this tick, after they moved: a walk into a ball pushes it, weight
-## on a see-saw tips it, and then the box's own tick (the awake cap, the lost sent home). A
-## person is not a rigid body, so this is how one touches a toy at all. Server side.
-func _advance_toys(delta: float) -> void:
-	if map == null or map.toys == null or not authoritative:
-		return
-	var all := _native_tick
-	if all != null:
-		all.call(&"toys", players, map.toys, PERSON_MASS)  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
-	map.toys.advance(delta)
-
-
 ## The trampolines and bounce pads, for every player's movement on both ends
 ## ([member MmController.launcher]): `{velocity, index}` or empty.
 func _launch(feet: Vector3, velocity: Vector3) -> Dictionary:
@@ -119,12 +107,6 @@ func _make_trail() -> RefCounted:
 	return ring
 
 
-## Every body's position for this tick, for [method unlag_position_at].
-func _record_trail() -> void:
-	if _trail_ring != null:
-		_trail_ring.record_seated(_tick, players, TRAIL_CUT)
-
-
 ## A body that left keeps no trail.
 func _forget_trail(id: StringName) -> void:
 	if _trail_ring != null and players.has(id):
@@ -158,28 +140,6 @@ func body_position(other: MmPlayer) -> Vector3:
 			return then
 
 	return other.controller.state.position
-
-
-## The use key going down, for everybody: on a toy looked at (a ray, so only the one in the
-## middle of the view), else on the nearest door in reach.
-func _advance_use() -> void:
-	var all := _native_tick
-	if all == null:
-		return
-	var pressed: Array[Variant] = all.uses(players, MmController.HOLD)
-	for id: StringName in pressed:
-		var player: MmPlayer = players.get(id)
-		if map == null or player == null:
-			continue
-		var toy := toy_aimed(player)
-		if toy >= 0:
-			var _played := use_toy(toy, id)
-			continue
-		if map.doors == null or map.doors.count() == 0:
-			continue
-		var index := map.doors.door_for(player.eye_position(), player.aim_direction())
-		if index >= 0:
-			var _used := use_door(index, id)
 
 
 ## Opens or shuts door [param index] for [param by], now, if it can be. What the use key does,

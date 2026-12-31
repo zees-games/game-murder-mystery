@@ -431,28 +431,6 @@ func grace_limit() -> float:
 	return minf(asked, config.grace_seconds) if asked > 0.0 else config.grace_seconds
 
 
-func _physics_process(delta: float) -> void:
-	if not authoritative or match_node == null or external_tick:
-		return
-
-	simulate(delta)
-
-
-## One tick, counted by this world. What an offline client and the suite use.
-func simulate(delta: float) -> void:
-	_tick += 1
-	_step(delta)
-
-
-## One tick, numbered by the netcode. What the bridge uses.
-func tick_once(tick: int) -> void:
-	if match_node == null:
-		return
-
-	_tick = tick
-	_step(delta_for_tick())
-
-
 func current_tick() -> int:
 	return _tick
 
@@ -470,37 +448,6 @@ func step_against_view(id: StringName, tick: int, work: Callable) -> void:
 		hull_view.around(id, tick, work)
 	else:
 		work.call()
-
-
-func _step(delta: float) -> void:
-	_respawn_the_fallen()
-	if _clock != null:
-		_clock.mystery(self, delta, _who)
-	_advance_holds()
-	_drive_bots()
-	_advance_use()
-	_advance_doors()
-
-	_pre_vy.clear()
-	_move_players(delta)
-	_resolve_stomps()
-
-	if authoritative:
-		_record_trail()
-
-	_advance_toys(delta)
-	_advance_flashlights()
-	_watch_world()
-	_advance_weapons()
-
-	if combat != null:
-		combat.tick(_tick, delta)
-
-	if spectate != null:
-		spectate.advance(_tick)
-
-	if sides_are_playable() or phase != Phase.IDLE:
-		match_node.tick(_tick)
 
 
 ## Everybody alive and in play moves: one native loop (mm_rows.gd), or each in turn here.
@@ -574,11 +521,6 @@ func set_tick_rate(rate: int) -> bool:
 			map.doors.set_tick_rate(rate)
 
 	return true
-
-
-## What every stand-in presses this tick: [code]mm_bots.gd[/code].
-func _drive_bots() -> void:
-	bots.drive()
 
 
 func seconds_left() -> float:

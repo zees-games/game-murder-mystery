@@ -38,25 +38,6 @@ func _clear_between(from: Vector3, to: Vector3, furniture: bool = false) -> bool
 	return world.direct_space_state.intersect_ray(query).is_empty()
 
 
-## Everybody's hands, this tick: the holster key, the attack key, and the guns on the floor.
-## Edges are made here from the held state, because the keys ride in every input packet.
-func _advance_weapons() -> void:
-	var all := _native_tick
-	if not authoritative or all == null:
-		return
-	var pressed: Array[Variant] = all.weapons(players, sides, _now(), phase != Phase.IDLE)
-	for i: int in range(0, pressed.size(), 2):
-		var id: StringName = pressed[i]
-		var marks: int = pressed[i + 1]
-		if not players.has(id):
-			continue
-		if marks & 1:
-			set_weapon_drawn(id, not (players[id] as MmPlayer).weapon_drawn)
-		if marks & 2:
-			var _did := attack_now(id)
-	_advance_pickups()
-
-
 ## Draws or holsters [param id]'s weapon. Refused in the grace, and for anybody but a murderer.
 func set_weapon_drawn(id: StringName, drawn: bool) -> bool:
 	var player: MmPlayer = players.get(id)
@@ -243,25 +224,6 @@ func _drop_gun(holder: MmPlayer, at: Vector3) -> void:
 	GSLog.debug(CHANNEL, "the gun was dropped", {"by": String(holder.player_id), "at": str(at.snapped(Vector3.ONE * 0.1))})
 
 
-## A gun on the floor goes to the first living bystander who walks onto it and may hold one: not
-## a murderer, not one who dropped a gun this round, not one who already has one.
-func _advance_pickups() -> void:
-	var all := _native_tick
-	if gun_drops.is_empty() or all == null:
-		return
-	var taken: Array[Variant] = all.pickups(players, sides, gun_drops, config.pickup_range)
-	for i: int in range(0, taken.size(), 2):
-		var drop_id: int = taken[i]
-		var id: StringName = taken[i + 1]
-		var player: MmPlayer = players[id]
-		var _gone := gun_drops.erase(drop_id)
-		player.has_gun = true
-		player.ready_at = maxf(player.ready_at, _now() + 0.5)
-		gun_taken.emit(drop_id, id)
-		if progress != null:
-			progress.on_picked_up(id)
-
-
 func may_pick_up(player: MmPlayer) -> bool:
 	return player != null and player.is_alive() and not player.watching and not player.has_gun \
 		and not player.gun_banned and team_of(player.player_id) != MURDERERS
@@ -271,10 +233,3 @@ func _clear_drops() -> void:
 	for drop_id: int in gun_drops.keys():
 		gun_taken.emit(drop_id, &"")
 	gun_drops.clear()
-
-
-## Lets go of anybody whose hold has run out.
-func _advance_holds() -> void:
-	var all := _native_tick
-	if all != null:
-		all.holds(players, _now(), MmController.HOLD)

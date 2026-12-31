@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimMmGame
 
 ## The state of [code]mm_game.gd[/code]: constants, signals and every variable, split out so the
 ## simulation file stays under the size gate. Path-based base, no class_name.
@@ -13,6 +13,7 @@ const MmSpawnEdit := preload("mm_spawn_edit.gd")
 const MmTouch := preload("mm_touch.gd")
 const MmMapDoc := preload("mm_map_doc.gd")
 const MmPaths := preload("mm_paths.gd")
+const StompScript := GSStomp
 const MmPlayer := preload("mm_player.gd")
 const MmProgress := preload("mm_progress.gd")
 const MmProps := preload("mm_props.gd")
