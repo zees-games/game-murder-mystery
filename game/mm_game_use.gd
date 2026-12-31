@@ -46,31 +46,6 @@ func toggle_flashlight(id: StringName) -> bool:
 	return true
 
 
-## Everybody's hand on the doors: a use is the use key going down in front of one, then every
-## door is posed for this tick. The edge is made here from the held state, as for the weapons.
-func _advance_doors() -> void:
-	if map == null or map.doors == null or map.doors.count() == 0:
-		return
-
-	map.doors.pose_at(_tick)
-
-
-## The toy [param player] is looking at within reach, or -1. Both ends: the client asks it
-## for the use prompt.
-func toy_aimed(player: MmPlayer) -> int:
-	if map == null or map.toys == null or player == null:
-		return -1
-	return map.toys.aimed(player.eye_position(), player.aim_direction(), config.toy_reach)
-
-
-## Toy [param index] used by [param by]: a kick, a push, a switch, a honk. Server side.
-func use_toy(index: int, by: StringName) -> bool:
-	var player: MmPlayer = players.get(by)
-	if map == null or map.toys == null or player == null:
-		return false
-	return map.toys.use(index, player.eye_position(), player.aim_direction())
-
-
 ## The trampolines and bounce pads, for every player's movement on both ends
 ## ([member MmController.launcher]): `{velocity, index}` or empty.
 func _launch(feet: Vector3, velocity: Vector3) -> Dictionary:
@@ -140,43 +115,3 @@ func body_position(other: MmPlayer) -> Vector3:
 			return then
 
 	return other.controller.state.position
-
-
-## Opens or shuts door [param index] for [param by], now, if it can be. What the use key does,
-## and what a suite and a bot do directly.
-func use_door(index: int, by: StringName) -> bool:
-	if map == null or map.doors == null or index < 0 or index >= map.doors.count():
-		return false
-
-	if not config.doors_enabled:
-		return false
-
-	if map.doors.moving(index, _tick):
-		return false
-
-	# Nobody anywhere the panel will pass through: see MmDoors. Opening, it goes away from
-	# whoever opened it.
-	var from := map.doors.fraction(index, _tick)
-	var to := 0.0 if map.doors.is_open(index) else 1.0
-	var user := (players[by] as MmPlayer).eye_position() if players.has(by) else Vector3.INF
-	var flip := map.doors.is_flipped(index)
-
-	if to > 0.5 and user != Vector3.INF:
-		flip = map.doors.flips_for(index, user)
-
-	var all := _native_tick
-	if all != null and all.blocked(players, map.doors.bound_state(), index, from, to, flip):
-		if players.has(by) and not (players[by] as MmPlayer).is_bot:
-			refused.emit(by, "Somebody is in the way of the %s." % map.doors.name_of(index))
-		return false
-	var open := to > 0.5
-	map.doors.apply(index, open, flip, _tick)
-	door_used.emit(index, open, flip, _tick, by)
-
-	if progress != null and players.has(by):
-		progress.on_door(by)
-
-	GSLog.debug(CHANNEL, "a door was used", {
-		"door": map.doors.name_of(index), "open": open, "by": String(by), "tick": _tick,
-	})
-	return true
