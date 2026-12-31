@@ -33,19 +33,6 @@ func _advance_flashlights() -> void:
 		all.light(players, MmFlashlight.starts_on(flashlight_conf(), map_id, map_doc))
 
 
-## A living player in the round switches their light, whatever they are (murderer, gunner or bystander). Refused for the dead and the benched, and where the map or the config disallows it. Server side.
-func toggle_flashlight(id: StringName) -> bool:
-	var player: MmPlayer = players.get(id)
-	var cfg := flashlight_conf()
-
-	if player == null or not player.is_alive() or player.watching \
-			or not GSFlashlightRules.allowed_on(cfg, str(map_doc.get("id", ""))):
-		return false
-
-	player.flashlight = not player.flashlight
-	return true
-
-
 ## The trampolines and bounce pads, for every player's movement on both ends
 ## ([member MmController.launcher]): `{velocity, index}` or empty.
 func _launch(feet: Vector3, velocity: Vector3) -> Dictionary:
