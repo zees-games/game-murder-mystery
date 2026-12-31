@@ -105,11 +105,6 @@ func _key_held(action: StringName) -> bool:
 	return platform == null or not platform.is_input_blocked()
 
 
-func is_roaming() -> bool:
-	return game != null and game.spectate != null and player != null \
-		and game.spectate.is_roaming(player.player_id)
-
-
 ## Map import (gs-map's GSMapImport): a drop on the window or the executable, `--map-path=`, and an "Import a map" row in the
 ## settings menu. No converted (BSP) maps: this game plays its own map documents (MmMapImport.wire).
 func _build_map_import() -> void:

@@ -64,11 +64,6 @@ func _other_players() -> Array:
 	return _who.others(game.players, player) if game != null and _who != null else []
 
 
-func is_spectating() -> bool:
-	return player != null and game != null and game.spectate != null \
-		and game.spectate.is_spectating(player.player_id)
-
-
 ## The server changed `mp_forceview`: the view it allows now.
 func _on_view_rules_changed() -> void:
 	var allowed := game.view_rules.resolve(third_person)

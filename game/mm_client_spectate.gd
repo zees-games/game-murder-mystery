@@ -1,19 +1,5 @@
 extends "mm_client_present.gd"
 
-## Spectating, roaming and the free camera. Path-based base of [code]mm_client.gd[/code], no class_name.
-
-
-func _watched_through_eyes() -> MmPlayer:
-	if not is_spectating():
-		return null
-
-	var mode := game.spectate.mode_of(player.player_id)
-
-	if mode != GSSpectatorView.Mode.FIRST_PERSON and mode != GSSpectatorView.Mode.FREEZE_CAM:
-		return null
-
-	return game.players.get(StringName(game.spectate.watching(player.player_id)))
-
 
 ## One frame of the free camera: the mouse turn folded in, then the movement keys. Seeded
 ## from where the camera was on the first frame of a roam, so it starts where the spectator
@@ -88,43 +74,6 @@ func _drive_spectator_camera() -> bool:
 		hud.set_watching(game.spectate.line_for(player.player_id))
 
 	return true
-
-
-## The free-roam key: into a free camera while out, and back onto a player from it. On a
-## connected client the server decides (it owns the mode, and says no with a notice when
-## `mp_freeroam 0` or `mp_forcecamera` forbids it); offline the local world is the server.
-func toggle_roam() -> void:
-	if not is_spectating():
-		return
-
-	_free_cam = null
-	_roam_look = Vector2.ZERO
-
-	if bridge != null:
-		bridge.ask_roam()
-		return
-
-	var res := game.spectate.toggle_roam(player.player_id)
-
-	if not res.ok and chat != null:
-		chat.notice(res.error.message)
-
-
-func spectate_step(direction: int) -> void:
-	if audio != null:
-		var _heard := audio.click()
-
-	if bridge != null:
-		bridge.ask_spectate(direction)
-		return
-
-	if game == null or game.spectate == null or player == null:
-		return
-
-	var moved := game.spectate.step(player.player_id, direction)
-
-	if not moved.ok and chat != null:
-		chat.notice(moved.error.message)
 
 
 ## Everybody's figure of one frame, posed in one native call at the end of [method present_frame].
