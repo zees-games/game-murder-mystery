@@ -38,6 +38,8 @@ func _hud_theme() -> Theme:
 	return piece_theme()
 
 
+var _icons: GSWeaponIconStyle = MmWeaponIcons.shared
+var _platform_class: Script = GSPlatform
 var game: MmGame = null
 var player: MmPlayer = null
 
@@ -224,49 +226,6 @@ func role_changed() -> void:
 	_disc_colour = Color(0, 0, 0, 0)
 
 
-func _process(delta: float) -> void:
-	present_blind(delta)
-
-	if game == null or game.config == null or _root == null:
-		return
-
-	var role := role_of()
-	var left := game.seconds_left()
-
-	var caption := ""
-	match game.phase:
-		MmGame.Phase.GRACE:
-			caption = "until weapons are out"
-		MmGame.Phase.PLAY:
-			caption = "until bystanders win"
-		_:
-			caption = "waiting for players" if not game.sides_are_playable() else "between rounds"
-
-	# The caption under the clock rather than over it, as the strip draws every game's: it
-	# reads "until bystanders win · The Mansion" (a caption ending in "in" read as a missing number).
-	var running := game.phase != MmGame.Phase.IDLE
-	strip.show_clock(
-		GSScoreStrip.clock_text(left) if running else "", running and left <= LOW_CLOCK_SEC,
-		caption, str(game.map_doc.get("name", ""))
-	)
-	if running:
-		strip.show_scores(
-			game.alive_total(), game.alive_on(MmGame.MURDERERS), "ALIVE", "MURDERERS",
-			BYSTANDER_COLOUR, MURDERER_COLOUR
-		)
-	else:
-		strip.hide_scores()
-
-	_draw_disc(role)
-	_draw_weapon_icon(role)
-	_draw_hints(role)
-	_draw_meter(role)
-	_draw_door_prompt()
-	_crosshair.suppressed = player != null and player.watching
-
-	tick_shout(delta)
-
-
 ## What this player is: &"murderer", &"gunner", &"bystander", or &"" while not in a round.
 func role_of() -> StringName:
 	if player == null or not is_instance_valid(player) or game == null or game.phase == MmGame.Phase.IDLE:
@@ -279,155 +238,11 @@ func role_of() -> StringName:
 	return &""
 
 
-## The held weapon's sprite (`cl_weapon_icons`): the gun for a gunner, the murderer's weapon, dimmed while put away.
-func _draw_weapon_icon(role: StringName) -> void:
-	var sprite: Texture2D = null
-	if player != null and player.is_alive() and not player.watching:
-		if role == &"gunner":
-			sprite = MmWeaponIcons.shared.texture(MmWeaponIcons.GUN)
-		elif role == &"murderer":
-			sprite = MmWeaponIcons.shared.texture(game.weapon_id())
-	weapon_icon.show_icon(sprite)
-	weapon_icon.modulate.a = 0.45 if role == &"murderer" and not player.weapon_drawn else 1.0
-
-
-func _draw_disc(role: StringName) -> void:
-	var shown := player != null and player.is_alive() and not player.watching and role != &""
-	_disc.visible = shown
-
-	# Assigned once each: a Label reshapes its text on every change, so clearing first costs that every frame.
-	if not shown:
-		_as.text = ""
-		_lock.text = ""
-		return
-
-	var colour := BYSTANDER_COLOUR
-	var letter := "B"
-	match role:
-		&"murderer":
-			colour = MURDERER_COLOUR
-			letter = "M"
-			_as.text = "MURDERER"
-			var held := ""
-			if game.phase == MmGame.Phase.GRACE:
-				held = "your %s comes out when the grace ends" % game.weapon_name().to_lower()
-			elif player.weapon_drawn:
-				held = "%s DRAWN — anybody who sees it knows" % game.weapon_name()
-			else:
-				held = "%s put away" % game.weapon_name()
-			if player.blood > 0:
-				held += "   ·   blood shows (%d)" % player.blood
-			_lock.text = held
-		&"gunner":
-			colour = GUNNER_COLOUR
-			letter = "G"
-			_as.text = "BYSTANDER — YOU HAVE THE GUN"
-			_lock.text = "one shot: a miss drops it" if game.config.drop_on_miss else "shoot the murderer"
-		_:
-			_as.text = "BYSTANDER"
-			_lock.text = "stay alive; a dropped gun is anybody's" if player.gun_banned == false else "you may not pick up the gun again"
-
-	if colour != _disc_colour:
-		_disc_colour = colour
-		var style := StyleBoxFlat.new()
-		style.bg_color = colour
-		style.set_corner_radius_all(40)
-		style.border_color = Color(1, 1, 1, 0.85)
-		style.set_border_width_all(3)
-		_disc.add_theme_stylebox_override("panel", style)
-	_disc_label.text = letter
-
-
-func _draw_hints(role: StringName) -> void:
-	# Keyboard hints name keys a touch player does not have, and sit under the Menu button.
-	if MmTouch.wanted() or player == null or not player.is_alive() or player.watching or role == &"":
-		_hints.text = ""
-		return
-
-	var lines := PackedStringArray()
-	var moving := "Shift  Sprint    Ctrl  Crouch    %s  Doors" % _key(MmBindings.USE)
-
-	match role:
-		&"murderer":
-			lines.append("Kill everybody. Don't get seen.")
-			lines.append(moving)
-			lines.append("%s  Draw / put away    %s  Stab" % [_key(MmBindings.HOLSTER), _key(MmBindings.ATTACK)])
-		&"gunner":
-			lines.append("Find the murderer. Shoot only when sure.")
-			lines.append(moving)
-			lines.append("%s  Shoot" % _key(MmBindings.ATTACK))
-		_:
-			lines.append("Stay alive. Watch who has a weapon out.")
-			lines.append(moving)
-
-	_hints.text = "\n".join(lines)
-
-
-## The gun's or the weapon's cooldown, while it is not ready.
-func _draw_meter(role: StringName) -> void:
-	var span := 0.0
-	var what := ""
-	if role == &"gunner":
-		span = game.config.gun_cooldown
-		what = "Gun"
-	elif role == &"murderer" and player.weapon_drawn:
-		span = game.melee_cooldown()
-		what = game.weapon_name()
-
-	var shown := span > 0.0 and player != null and player.is_alive() and player.ready_in > 0.05
-	_meter_back.visible = shown
-	_meter_fill.visible = shown
-
-	if not shown:
-		_meter_label.text = ""
-		return
-
-	var ready := 1.0 - clampf(player.ready_in / span, 0.0, 1.0)
-	_meter_fill.offset_right = 112.0 + 200.0 * ready
-	_meter_label.text = "%s ready in %.1f s" % [what, player.ready_in]
-
-
-## "Open the pantry door  [E]", while one is in reach and the key would do something.
-func _draw_door_prompt() -> void:
-	var words := _door_words()
-
-	if words == "":
-		prompt.clear()
-	else:
-		prompt.show_prompt(words, _key(MmBindings.USE))
-
-
 ## The prompt of toy [param index], empty when it or its box was freed after it was aimed at.
 ## Variant, as a typed Object parameter refuses a freed argument before the body runs.
 static func toy_words(toys: Variant, index: int) -> String:
 	var aimed: Variant = (toys as Object).call("toy", index) if is_instance_valid(toys) else null
 	return (aimed as Object).call("prompt") if is_instance_valid(aimed) else ""
-
-
-## "Open the pantry door", "Kick the beach ball", or empty while nothing in reach would do
-## anything. A toy looked at first, as the use key takes it first (`MmGame._advance_use`).
-func _door_words() -> String:
-	if player == null or not player.is_alive() or player.watching \
-			or game.map == null or player.controller.has_modifier(MmController.HOLD):
-		return ""
-
-	var toy := game.toy_aimed(player)
-
-	if toy >= 0:
-		return toy_words(game.map.toys, toy)
-
-	if game.map.doors == null or not game.config.doors_enabled:
-		return ""
-
-	var doors := game.map.doors
-	var index := doors.door_for(player.eye_position(), player.aim_direction())
-
-	if index < 0:
-		return ""
-
-	var name := str((doors.doors[index]["spec"] as Dictionary)["name"])
-	var what := "Shut" if doors.is_open(index) else "Open"
-	return "%s%s" % [what, " the " + name if name != "" else ""]
 
 
 func _key(action: StringName) -> String:
