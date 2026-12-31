@@ -88,7 +88,6 @@ func _check_chat_clear_of_role() -> void:
 func _overlay() -> void:
 	var rules := MmTouch.make_rules()
 	_check(not rules.resolve(GSMobilePrefs.new(), true).autofire, "auto-fire is off for a touch player by default")
-	_check(MmTouch.crosshair_kind() != GSMobileAutoFire.TARGET_ENEMY, "the crosshair is never an enemy: nobody is known to be one")
 	GSPlatform.touch_override = 1
 	var host := Control.new()
 	host.size = Vector2(844, 390)
@@ -98,6 +97,7 @@ func _overlay() -> void:
 	touch.build(sampler, null, rules)
 	host.add_child(touch)
 	var controls := touch.controls
+	_check(not controls.crosshair_fn.is_valid(), "auto-fire has no crosshair to read: nobody is known to be an enemy")
 	_check(controls != null and controls.touch and controls.sampler == sampler, "the overlay drives the client's own sampler", str(touch.describe()))
 	var ids: Array[StringName] = []
 	for b: Dictionary in MmTouch.layout():

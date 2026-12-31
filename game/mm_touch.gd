@@ -3,7 +3,7 @@ extends Control
 const MmPlayer := preload("mm_player.gd")
 
 ## The on-screen buttons a phone needs: attack, use, draw or put away, and jump, through gs-mobile's
-## [GSMobileControls]: a stick, drag-look and those buttons, driving the client's own [GSFpsTouchSampler]. Never auto-fires (see [method crosshair_kind]).
+## [GSMobileControls]: a stick, drag-look and those buttons, driving the client's own [GSFpsTouchSampler]. Never auto-fires (see [method make_rules]).
 
 const EDGE_MARGIN := 24.0
 
@@ -46,7 +46,8 @@ static func chat_settings(window_px: Vector2) -> Dictionary:
 	return out
 
 ## The server's touch rules, built in [MmGame]: auto-fire stays off (`sv_autofire 0`) unless an operator turns it on.
-## Nobody is known to be an enemy here (roles are secret), so even then [method crosshair_kind] never allows a shot.
+## Nobody is known to be an enemy here (roles are secret) and a shot at a bystander costs the gun, so the overlay is given
+## no `crosshair_fn` and even then auto-fire never shoots.
 static func make_rules() -> GSMobileRules:
 	var rules := GSMobileRules.new()
 	rules.autofire = GSMobileRules.OFF
@@ -126,7 +127,7 @@ func build(sampler: GSFpsTouchSampler, client: Object = null, rules: GSMobileRul
 	controls.ignore_fn = _on_menu_button
 	_made = layout()
 	controls.setup(sampler, _made)
-	controls.crosshair_fn = crosshair_kind
+	# No crosshair_fn: with nobody known to be an enemy, auto-fire never has a target.
 	_client = client
 	add_child(controls)
 
@@ -171,12 +172,6 @@ func sync(busy: bool) -> void:
 
 func describe() -> Dictionary:
 	return controls.describe() if controls != null else {"built": false}
-
-
-## What the crosshair is on, for auto-fire: never an enemy. Everybody is a bystander to everybody and a shot at one
-## costs the gun (and with `innocent_kills_shooter`, the shooter), so no auto-fire press is ever safe.
-static func crosshair_kind() -> int:
-	return GSMobileAutoFire.TARGET_FRIEND
 
 
 ## Touches on the Menu button belong to the button, not to the stick or the look.
