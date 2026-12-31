@@ -3,7 +3,6 @@
 game/mm_audio.gd::_gear_of::unported_gdscript	4
 game/mm_catalogue.gd::holds::unported_gdscript	1
 game/mm_client_view.gd::_adopt::unported_gdscript	15
-game/mm_controller.gd::is_thrown::unported_gdscript	7
 game/mm_game.gd::_move_players::unported_gdscript	12
 game/mm_game.gd::remove_player::unported_gdscript	27
 game/mm_game.gd::start::unported_gdscript	11

@@ -112,8 +112,6 @@ game/mm_client_view.gd::_other_players::alloc	1
 game/mm_client_view.gd::_other_players::untyped_array	2
 game/mm_client_view.gd::_present_flashlights::dynamic_call	1
 game/mm_config.gd::describe::untyped_array	1
-game/mm_controller.gd::_on_post_simulate::untyped_array	1
-game/mm_controller.gd::_on_pre_simulate::untyped_array	1
 game/mm_doors.gd::_draw::string_build	3
 game/mm_doors.gd::_draw::untyped_array	1
 game/mm_doors.gd::_near_reset::dynamic_call	1
