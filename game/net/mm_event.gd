@@ -5,7 +5,7 @@ const MmEvents := preload("mm_events.gd")
 ## Anything the authority tells a client that is not a snapshot. Reliable, to clients.
 
 const NAME := &"mm.event"
-const _kind_limit := MmEvents.Kind.size()
+var _kind_limit: int = MmEvents.Kind.size()
 const KIND_BITS := 5
 ## Room for the largest MAP a reader accepts ([constant MmEvents.MAP_BYTES]) and its length. A body past the cap is
 ## read as EMPTY with no error (game-hide-n-seek's hs_park once grew past 4096 and clients built no map); headless_net

@@ -249,7 +249,7 @@ func _wire_identity() -> void:
 ## What a session looks like: gs-platform's `player_for`, never the hub by a key made here (it
 ## keys by the scoped profile key only admission knows), or the stock person. Duck-typed.
 func _avatar_for(session_id: int) -> GSAvatar:
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var platform: Object = server.modules.get_module("platform") \
 		if server != null and server.modules != null else null
 
@@ -267,7 +267,7 @@ func _avatar_for(session_id: int) -> GSAvatar:
 
 func _on_profile(event: GSEvent) -> void:
 	var session_id := event.get_int("userid")
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var link := bridge as MmNetBridge
 
 	if session == null or link == null:

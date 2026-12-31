@@ -126,6 +126,7 @@ func _voice_default_channel() -> int:
 ## Which side somebody is on, as the router may know it: the public side, the same for everybody in the round, so a team
 ## scope reaches the whole round and tells nobody anything. [b]Read off the game, not cached, because sides change
 ## between rounds[/b]: a cached team id would put a player in last round's conversation.
+@warning_ignore("native_method_override")
 func _team_of(peer_id: int) -> int:
 	var player := _player_of(peer_id)
 	return MmNetBridge.public_side((game as MmGame).team_of(player.player_id)) if player != null else 0

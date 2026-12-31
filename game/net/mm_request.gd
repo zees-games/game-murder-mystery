@@ -7,7 +7,7 @@ const MmEvents := preload("mm_events.gd")
 ## exists", "I am ready", "I want to watch somebody else"). Nothing here can catch anybody: a catch is the server's measurement.
 
 const NAME := &"mm.request"
-const _kind_limit := MmEvents.Ask.size()
+var _kind_limit: int = MmEvents.Ask.size()
 const KIND_BITS := 4
 const MAX_BODY := 256
 

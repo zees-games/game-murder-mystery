@@ -435,7 +435,7 @@ func _test_free_roam() -> void:
 	_check(game.spectate.toggle_roam(id).ok and not game.spectate.is_roaming(id), "the key again goes back to a player")
 
 	var _off := game.spectate_rules.set_cvar("mp_freeroam", "0")
-	var refused := game.spectate.toggle_roam(id)
+	var refused: GSResult = game.spectate.toggle_roam(id)
 	_check(not refused.ok and refused.error.code == GSError.CODE_FORBIDDEN and not game.spectate.is_roaming(id),
 		"mp_freeroam 0 refuses it")
 	var _on := game.spectate_rules.set_cvar("mp_freeroam", "1")
@@ -443,7 +443,7 @@ func _test_free_roam() -> void:
 	_check(not game.spectate.toggle_roam(id).ok and not game.spectate.is_roaming(id), "mp_forcecamera 1 refuses it")
 	var _free := game.spectate_rules.set_cvar("mp_forcecamera", "0")
 
-	var _in := game.spectate.toggle_roam(id)
+	var _in: GSResult = game.spectate.toggle_roam(id)
 	var _gone := game.spectate_rules.set_cvar("mp_freeroam", "0")
 	game.spectate.advance(game._tick + 1)
 	_check(not game.spectate.is_roaming(id), "switching mp_freeroam off mid-roam puts the roamer back on a player")
