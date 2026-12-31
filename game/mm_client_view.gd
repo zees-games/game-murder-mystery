@@ -3,7 +3,6 @@ extends "mm_client_state.gd"
 ## Camera placement, the view toggle and the lookups other parts share. Path-based base of [code]mm_client.gd[/code], no class_name.
 
 
-static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
 
 
 ## A map is built: held from the moment the old one starts to go, released once the new one
@@ -59,11 +58,6 @@ func _place_camera() -> void:
 		_fade.focus = _arm
 
 
-## Everybody but this player, for the camera fade.
-func _other_players() -> Array:
-	return _who.others(game.players, player) if game != null and _who != null else []
-
-
 ## The server changed `mp_forceview`: the view it allows now.
 func _on_view_rules_changed() -> void:
 	var allowed := game.view_rules.resolve(third_person)
@@ -87,7 +81,7 @@ func _build_camera() -> void:
 	# you. It rides the camera wherever the camera goes.
 	_fade = GSCameraFade.new()
 	_fade.name = "Fade"
-	_fade.bodies_fn = _other_players
+	_fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
 	camera.add_child(_fade)
 
 	if not game.view_rules.changed.is_connected(_on_view_rules_changed):
