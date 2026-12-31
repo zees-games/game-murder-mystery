@@ -1,61 +1,9 @@
 extends "headless_net_base.gd"
 
-## Every encoder against its decoder. Nothing checks that two ends of a serialisation are
-## inverses for you: gs-moderation once wrote "voice muted" and read back a warning.
+## The kinds fit their fields and the largest body fits an event. What each message says is checked by
+## the connected tests below: the codec is Rust's (gs-sim `murder/net`) and has no script twin to compare.
 func _test_the_codec() -> void:
-	_section("every event decodes to what was encoded")
-
-	var hello := MmEvents.read_hello(GSNetReader.new(MmEvents.write_hello(SESSION, 64, 1234, 10.0, 240.0, 3.0, 0.9)))
-	_check(bool(hello["ok"]) and int(hello["player_id"]) == SESSION and int(hello["tick_rate"]) == 64
-		and absf(float(hello["round_seconds"]) - 240.0) < 0.1 and absf(float(hello["grace_seconds"]) - 10.0) < 0.05
-		and absf(float(hello["gun_cooldown"]) - 3.0) < 0.05 and absf(float(hello["melee_cooldown"]) - 0.9) < 0.02,
-		"HELLO", str(hello))
-
-	var doc := MmCatalogue.practice()
-	var sent := MmEvents.read_map(GSNetReader.new(MmEvents.write_map(MmMapDoc.encode(doc))))
-	var decoded := MmMapDoc.decode(sent["encoded"]) if bool(sent["ok"]) else GSResult.fail(GSError.CODE_PARSE, "no map")
-	_check(decoded.ok and MmMapDoc.digest(decoded.value) == MmMapDoc.digest(doc), "MAP carries the document whole")
-
-	var join := MmEvents.read_join(GSNetReader.new(MmEvents.write_join(SESSION, 9, "Ada", MmGame.BYSTANDERS, null)))
-	_check(bool(join["ok"]) and int(join["team"]) == MmGame.BYSTANDERS and str(join["name"]) == "Ada",
-		"JOIN carries the name and the public side", str(join.get("team")))
-
-	var round_info := MmEvents.read_round(GSNetReader.new(MmEvents.write_round(3, false, MmGame.MURDERERS, "time; Ada was the murderer")))
-	_check(bool(round_info["ok"]) and int(round_info["winner"]) == MmGame.MURDERERS and not bool(round_info["began"])
-		and str(round_info["why"]) == "time; Ada was the murderer", "ROUND carries the winning side and the sentence")
-
-	var killed := MmEvents.read_round(GSNetReader.new(MmEvents.write_round(3, false, 1, "x", 7)))
-	_check(int(killed["killer"]) == 7 and int(round_info["killer"]) == 0, "ROUND carries the last killer only when given one (0 otherwise)")
-
-	var role := MmEvents.read_role(GSNetReader.new(MmEvents.write_role(MmGame.MURDERERS, false, &"shiv")))
-	var gunner := MmEvents.read_role(GSNetReader.new(MmEvents.write_role(MmGame.BYSTANDERS, true, &"knife")))
-	_check(bool(role["ok"]) and int(role["side"]) == MmGame.MURDERERS and not bool(role["gun"]) and role["weapon_id"] == &"shiv"
-		and bool(gunner["ok"]) and int(gunner["side"]) == MmGame.BYSTANDERS and bool(gunner["gun"]),
-		"ROLE carries the side, the gun and the weapon", "%s, %s" % [role, gunner])
-
-	var from := Vector3(1.25, 1.6, -3.5)
-	var to := Vector3(9.0, 1.2, -3.25)
-	var fired := MmEvents.read_shot(GSNetReader.new(MmEvents.write_shot(SESSION, from, to, true)))
-	_check(bool(fired["ok"]) and int(fired["player_id"]) == SESSION and (fired["from"] as Vector3).distance_to(from) < 0.001
-		and (fired["to"] as Vector3).distance_to(to) < 0.001 and bool(fired["hit"]), "SHOT carries who, both ends and whether it hit", str(fired))
-
-	var gun := MmEvents.read_gun(GSNetReader.new(MmEvents.write_gun(3, true, to)))
-	_check(bool(gun["ok"]) and int(gun["drop_id"]) == 3 and bool(gun["down"]) and (gun["at"] as Vector3).distance_to(to) < 0.001,
-		"GUN carries the drop, whether it lies there and where", str(gun))
-
-	var death := MmEvents.read_death(GSNetReader.new(MmEvents.write_death(SESSION, 0, MmGame.DIED_STABBED)))
-	_check(bool(death.get("ok", true)) and int(death["player_id"]) == SESSION and int(death["by"]) == 0
-		and death["why"] == MmGame.DIED_STABBED, "DEATH carries who and how, and nobody as the killer", str(death))
-
-	var toys := MmEvents.read_toys(GSNetReader.new(MmEvents.write_toys(&"hs_camp", PackedInt64Array([7, 300, 9001]))))
-	_check(bool(toys["ok"]) and toys["map_id"] == &"hs_camp" and toys["ids"] == PackedInt64Array([7, 300, 9001]),
-		"TOYS carries the map and its toys' ids in order", str(toys))
-
-	var clock := MmEvents.read_clock(GSNetReader.new(MmEvents.write_clock(2, 12.5, 40.25, MmGame.Phase.PLAY, 5, 1, true)))
-	_check(bool(clock["ok"]) and int(clock["phase"]) == MmGame.Phase.PLAY and int(clock["round"]) == 2
-		and absf(float(clock["play_elapsed"]) - 40.25) < 0.1 and int(clock["alive"]) == 5
-		and int(clock["murderers"]) == 1 and bool(clock["playable"]), "CLOCK", str(clock))
-
+	_section("every kind fits its field and the largest map fits an event")
 	_codec_map_sizes()
 
 	_check(MmEvent.fits(), "every event kind fits the event's kind field",
@@ -68,41 +16,37 @@ func _test_the_codec() -> void:
 	_finished()
 
 
-## MAP at the reader's limit fits one event; past one message it goes in MAP_PARTs.
+## MAP at the reader's limit fits one event.
 func _codec_map_sizes() -> void:
 	# A kind goes out in a fixed masked field, so one past it aliases a smaller kind.
 	# The largest MAP a reader accepts must survive the event's own body cap: at 4096 a
 	# 4100-byte map was read back as no bytes, silently.
 	var biggest := PackedByteArray()
 	biggest.resize(MmEvents.MAP_BYTES)
-	var outgoing := MmEvent.new(MmEvents.Kind.MAP, MmEvents.write_map(biggest))
+	var whole := GSNetWriter.new()
+	whole.write_bytes(biggest)
+	var outgoing := MmEvent.new(MmEvents.Kind.MAP, whole.to_bytes())
 	var wire := GSNetWriter.new()
 	outgoing._write(wire)
 	var incoming := MmEvent.new()
 	incoming._read(GSNetReader.new(wire.to_bytes()))
-	var carried := MmEvents.read_map(incoming.reader())
-	_check(bool(carried["ok"]) and (carried["encoded"] as PackedByteArray).size() == MmEvents.MAP_BYTES,
-		"a MAP as large as a reader accepts fits in an event", "%d of %d bytes" % [(carried["encoded"] as PackedByteArray).size(), MmEvents.MAP_BYTES])
+	var carried := GSNetReader.new(incoming.body).read_bytes(MmEvents.MAP_BYTES)
+	_check(carried.size() == MmEvents.MAP_BYTES, "a MAP as large as a reader accepts fits in an event",
+		"%d of %d bytes" % [carried.size(), MmEvents.MAP_BYTES])
 
-	# A map has no size limit: past one message it goes in MAP_PARTs, each one an event, joined whole.
-	var large := PackedByteArray()
-	large.resize(MmMapDoc.PART_BYTES * 3 + 5)
-	for i in large.size():
-		large[i] = (i * 31 + 7) & 0xff
-	var parts := MmEvents.write_map_parts(large, MmMapDoc.PART_BYTES)
-	var joined := PackedByteArray()
-	var parts_ok := parts.size() == 4
-	for part in parts:
-		var sent_part := MmEvent.new(part[0], part[1])
-		var part_wire := GSNetWriter.new()
-		sent_part._write(part_wire)
-		var got_part := MmEvent.new()
-		got_part._read(GSNetReader.new(part_wire.to_bytes()))
-		var piece := MmEvents.read_map_part(got_part.reader())
-		parts_ok = parts_ok and got_part.kind == MmEvents.Kind.MAP_PART and bool(piece["ok"]) and int(piece["total"]) == large.size()
-		joined.append_array(piece["chunk"])
-	_check(parts_ok and joined == large and MmEvents.write_map_parts(PackedByteArray([1, 2]), MmMapDoc.PART_BYTES)[0][0] == MmEvents.Kind.MAP,
-		"a map past one message goes in MAP_PARTs that join whole; a small one is one MAP", "%d parts, %d of %d bytes" % [parts.size(), joined.size(), large.size()])
+
+## [param encoded] as MAP_PART bodies of [param part_bytes], in the wire's order: index, count, total, bytes.
+func _map_parts(encoded: PackedByteArray, part_bytes: int) -> Array[PackedByteArray]:
+	var count := ceili(float(encoded.size()) / float(part_bytes))
+	var out: Array[PackedByteArray] = []
+	for index in count:
+		var w := GSNetWriter.new()
+		w.write_varint(index)
+		w.write_varint(count)
+		w.write_varint(encoded.size())
+		w.write_bytes(encoded.slice(index * part_bytes, mini((index + 1) * part_bytes, encoded.size())))
+		out.append(w.to_bytes())
+	return out
 
 
 func _test_a_client_joins() -> void:
@@ -216,7 +160,7 @@ func _test_free_roam_crosses() -> void:
 	_section("free roam is asked for, the server decides, and the mode crosses the wire")
 	var spectate := _server_game.spectate
 	await _steps(SERVER_TICK_RATE * 4)
-	_check(MmRequest.fits() and MmEvents.write_ask_roam().size() == 1,
+	_check(MmRequest.fits(),
 		"the ROAM request is a kind the codec can write")
 	_check(spectate.is_spectating(_me()) and not spectate.is_roaming(_me()),
 		"a watcher starts on a player, not in a free camera", str(spectate.mode_of(_me())))
@@ -616,9 +560,8 @@ func _test_a_client_without_the_map() -> void:
 
 	# The MAP arrives late, and in pieces (a map larger than one message goes as MAP_PARTs; a
 	# small piece size makes this one several): the same mirrors are handed the toys, nothing registered again.
-	var pieces := MmEvents.write_map_parts(MmMapDoc.encode(_server_game.map_doc), 512)
-	for piece in pieces:
-		_server_bridge._tell(CLIENT_PEER, piece[0], piece[1])
+	for piece in _map_parts(MmMapDoc.encode(_server_game.map_doc), 512):
+		_server_bridge._tell(CLIENT_PEER, MmEvents.Kind.MAP_PART, piece)
 	await _steps(6)
 	var still := ids.filter(func(id: int) -> bool: return _client_net.registry.has(id)).size()
 	_check(_client_game.map.id() == &"practice_again" and _client_bridge.toy_count() == 5 and still == ids.size()

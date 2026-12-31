@@ -2,7 +2,6 @@ extends "headless_run_numbers.gd"
 
 const MmBindings := preload("../game/mm_bindings.gd")
 const MmBlood := preload("../game/mm_blood.gd")
-const MmEvents := preload("../game/net/mm_events.gd")
 const MmSettings := preload("../game/mm_settings.gd")
 const MmViewArms := preload("../game/mm_view_arms.gd")
 
@@ -304,18 +303,6 @@ func _face_plant_sweep(world: MmGame, ragdolls: GSPlayerRagdolls, victim: MmPlay
 
 
 func _client_death_and_prompt(client: Node, world: MmGame, hud: Node) -> void:
-	# The fall rides DEATH last and optional, so a death from an older server still reads.
-	var fall := GSPlayerDeath.new()
-	fall.reaction = &"face_plant"
-	fall.roll_seed = 1234
-	fall.direction = Vector3(1, 0, 0)
-	var died := MmEvents.read_death(GSNetReader.new(MmEvents.write_death(5, 0, MmGame.DIED_STABBED, fall)))
-	var carried: GSPlayerDeath = died.get("death")
-	_check(bool(died["ok"]) and carried != null and carried.reaction == &"face_plant" and carried.roll_seed == 1234
-		and carried.direction.distance_to(Vector3(1, 0, 0)) < 0.02, "a DEATH carries the fall the server picked")
-	var bare := MmEvents.read_death(GSNetReader.new(MmEvents.write_death(5, 0, MmGame.DIED_SHOT)))
-	_check(bool(bare["ok"]) and not bare.has("death"), "and one without a fall still reads")
-
 	# Somebody a step in front of a door is prompted by GSKeyPrompt with the use key as bound.
 	var me: MmPlayer = client.get("player")
 	var frame := (world.map.doors.doors[0]["body"] as Node3D).global_transform

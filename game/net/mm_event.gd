@@ -33,9 +33,5 @@ static func fits() -> bool:
 	return int(MmEvents.Kind.values().max()) < (1 << KIND_BITS)
 
 
-func reader() -> GSNetReader:
-	return GSNetReader.new(body)
-
-
 func _to_string() -> String:
 	return "MmEvent(%s, %d bytes)" % [MmEvents.kind_name(kind), body.size()]
