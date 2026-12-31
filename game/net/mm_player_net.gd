@@ -91,48 +91,6 @@ var last_hull_tick: int = -1
 
 var last_state_tick: int = -1
 
-
-func _register_net_vars() -> void:
-	use_net_work(_work, "mm_player_net.gd")
-	pull_native = _setup_pull()
-
-	for spec in GSFpsNetSync.state_specs():
-		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
-
-		if int(spec["bits"]) > 0:
-			declaration.bits(int(spec["bits"]))
-
-		if bool(spec["interpolated"]):
-			declaration.interpolated()
-
-		if spec["property"] == &"net_crouch":
-			declaration.range_of(0.0, 1.0)
-
-	# Owner-only jump timers, appended after the movement specs (declaration order is wire order).
-	# Guarded: a shell without API 10 has no GSFpsNetSync.rewind_specs().
-	if GSAddonApi.build_level("gs_player_controller") >= 10:
-		for spec in GSFpsNetSync.rewind_specs():
-			var _timers := replicate(spec["property"], GSNetVar.Type[spec["type"]]).bits(int(spec["bits"])).to_owner_only()
-
-	replicate(&"net_health", GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 1000.0).bits(12)
-	replicate(&"net_max_health", GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 1000.0).bits(14)
-	replicate(&"net_points", GSNetVar.Type.VARINT)
-	replicate(&"net_ping", GSNetVar.Type.UINT).bits(10).server_driven()
-	replicate(&"net_watching", GSNetVar.Type.BOOL)
-	replicate(&"net_armed", GSNetVar.Type.UINT).bits(2)
-	replicate(&"net_blood", GSNetVar.Type.UINT).bits(3)
-	replicate(&"net_flashlight", GSNetVar.Type.BOOL)
-	replicate(&"net_shirt", GSNetVar.Type.UINT).bits(4)
-	replicate(&"net_attacks", GSNetVar.Type.UINT).bits(4)
-	var _ready := replicate(&"net_ready_in", GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 30.0).bits(8).to_owner_only()
-	var _held := replicate(&"net_held", GSNetVar.Type.BOOL).to_owner_only()
-
-	# [b]Per-player state rather than an event[/b]: a client that joins after the admin typed
-	# `beacon`, or a lost snapshot, is corrected by the next one, where an event is missed.
-	replicate(&"net_beacon", GSNetVar.Type.BOOL)
-	replicate(&"net_warp", GSNetVar.Type.UINT).bits(4)
-
-
 func _setup_pull() -> bool:
 	var stock := get_script() as Script
 	while stock != null and stock.resource_path.get_file() != "mm_player_net.gd":
