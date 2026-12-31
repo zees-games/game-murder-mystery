@@ -1,6 +1,5 @@
 extends GSGameAudio
 
-const MmPlayer := preload("mm_player.gd")
 const MmAmbience := preload("mm_ambience.gd")
 const MmPaths := preload("mm_paths.gd")
 
@@ -133,7 +132,7 @@ func setup() -> GSResult:
 		return ready_now
 	setup_footsteps(&"concrete")
 	steps.default_gear = &"light"
-	steps.gear_of = _gear_of
+	steps.gear_of = GSSimMmClient.step_gear.bind(steps.get_instance_id())
 	setup_beds(&"amb_outdoor")
 	setup_moods(MmAmbience.DEFAULT_MOOD, MmAmbience.make_rules(), &"amb_outdoor")
 	ambient.prefix_moods = MmAmbience.PREFIX_MOODS
@@ -170,15 +169,6 @@ const MAP_SOUND := {
 func on_map_doc(id: StringName, doc: Dictionary) -> void:
 	var row: Array = MAP_SOUND.get(id, [&"amb_outdoor", &"concrete"])
 	on_map_document(id, doc, row[0], row[1], PackedStringArray(["ceiling", "roof", "roof_tiles"]))
-
-
-# Asked only as a step plays: what that player has in hand.
-func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
-	var who := body as MmPlayer
-	# Only your own: a drawn weapon heard on somebody else would name the murderer.
-	if who == null or body != steps.local_body or not who.weapon_drawn:
-		return &""
-	return GSAudioStock.gear_of_weapon(who.weapon_id)
 
 
 func on_start() -> bool:

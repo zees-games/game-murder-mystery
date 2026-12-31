@@ -16,6 +16,10 @@ var _since_roster_check: float = 0.0
 ## How many stand-ins this module has put in, so it can take them out again.
 var _bot_ids: Array[StringName] = []
 
+## The names gs-sim gives the stand-ins, this game's own first, never one already in the world.
+var _bot_pool: Array = MmGame.BOT_NAMES
+var _bot_fallback: Array = GSBotNames.POOL
+
 
 func _module_name() -> String:
 	return "murder"
@@ -302,9 +306,6 @@ func _game_hibernation(hibernating: bool) -> void:
 		vote.note_woke()
 
 
-## Keeps enough people in the round for there to be one.
-## [b]A murderer and somebody to murder, or nothing happens[/b]: a side with nobody satisfies "ended" at once, so a lone
-## person would see rounds start and end for ever, without an error. A stand-in goes the moment a person takes the place.
 func _avatar_action_veto(peer_id: int, _id: String) -> bool:
 	var world := game as MmGame
 	if world == null or bridge == null or world.phase != MmGame.Phase.PLAY:
@@ -313,54 +314,10 @@ func _avatar_action_veto(peer_id: int, _id: String) -> bool:
 	return who != null and who.team == MmGame.MURDERERS
 
 
+## Keeps enough people in the round for there to be one.
+## [b]A murderer and somebody to murder, or nothing happens[/b]: a side with nobody satisfies "ended" at once, so a lone
+## person would see rounds start and end for ever, without an error. A stand-in goes the moment a person takes the place.
+## gs-sim does the whole of it (gs_bot/quota.rs): people only are counted, a stand-in that has gone is forgotten, `mm_bots 0`
+## takes them out, and the newest leaves first.
 func _keep_the_round_full() -> void:
-	var world := game as MmGame
-
-	if world == null or bridge == null or _quota == null:
-		return
-
-	# People only. A stand-in is not one, and neither is a bot somebody put in by hand through the bridge (a
-	# test, an admin): those are never in `_bot_ids` either, so they are left alone and outside the count. A
-	# leaver is gone from `players` the moment the bridge removes them, so nobody half-disconnected is counted.
-	var humans := 0
-
-	for id: StringName in world.players:
-		if not (world.players[id] as MmPlayer).is_bot:
-			humans += 1
-
-	# Forget any that have gone for some other reason — a round reset, an admin — so the
-	# count below is of stand-ins that actually exist.
-	for index in range(_bot_ids.size() - 1, -1, -1):
-		if not world.players.has(_bot_ids[index]):
-			_bot_ids.remove_at(index)
-
-	# `mm_bots 0` takes the stand-ins out as well as not adding more: a switch that left the
-	# ones already in until a map change would be an operator with no way to empty a server.
-	var wanted := 0
-
-	if _bots == null or _bots.get_bool():
-		var slots: int = server.config.max_players if server != null and server.config != null else -1
-		wanted = _quota.wanted(humans, slots)
-
-	for _i in range(maxi(wanted - _bot_ids.size(), 0)):
-		var bot: MmPlayer = bridge.call("add_bot", _bot_name(world))
-
-		if bot == null:
-			break
-
-		_bot_ids.append(bot.player_id)
-
-	# Newest first, so the stand-in a person replaces is the one that arrived last and the
-	# ones that have been playing longest keep playing.
-	while _bot_ids.size() > wanted:
-		var leaving: StringName = _bot_ids.pop_back()
-		bridge.call("remove_player", MmNetBridge.session_of(leaving))
-
-
-## A stand-in's name: the game's list through gs-bot's [GSBotNames], never one already in
-## [param world], so solo and a server name them alike and a scoreboard never has two Wrens.
-static func _bot_name(world: MmGame) -> String:
-	var taken: Array = []
-	for id: StringName in world.players:
-		taken.append((world.players[id] as MmPlayer).display_name)
-	return GSBotNames.pick(taken, world.players.size(), MmGame.BOT_NAMES)
+	GSSimRoundModule.stand_ins(self)

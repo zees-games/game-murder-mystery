@@ -139,11 +139,6 @@ func is_open(index: int) -> bool:
 	return bool(doors[index]["open"])
 
 
-## How far open door [param index] is on [param tick]: 0 shut, 1 open.
-func fraction(index: int, tick: int) -> float:
-	return float(_state.call(&"fraction", index, tick)) if _state != null else 0.0  # perf-lint: allow dynamic_call (gs-sim is asked by name; one call a use)
-
-
 ## Whether door [param index] is still on its way somewhere on [param tick].
 func moving(index: int, tick: int) -> bool:
 	return _state != null and bool(_state.moving(index, tick))

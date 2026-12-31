@@ -267,22 +267,8 @@ func on_killed(player_id: StringName, by: StringName, _how: StringName) -> void:
 	_round_kills[by] = int(_round_kills.get(by, 0)) + 1
 
 
-func on_hero(player_id: StringName) -> void:
-	record(player_id, HEROICS)
-
-
-func on_innocent(player_id: StringName) -> void:
-	record(player_id, INNOCENTS)
-
-
-## One gun shot for Accuracy (the gun is a hitscan of this game's own, so no gs-combat `shot_resolved` carries it).
-func on_shot(player_id: StringName, landed: bool) -> void:
-	if feed != null:
-		var _filed := feed.report_shot_outcome(player_id, "gun", landed)
-
-
-func on_missed(player_id: StringName) -> void:
-	record(player_id, MISSES)
+# A shot's outcome, a miss, a hero and an innocent are filed by gs-sim (murder/attack.rs), which calls `on_shot(id,
+# landed)`, `on_missed(id)`, `on_hero(id)` or `on_innocent(id)` instead where a subclass declares one.
 
 
 func on_picked_up(player_id: StringName) -> void:
