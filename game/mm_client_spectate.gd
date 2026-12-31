@@ -90,44 +90,6 @@ func _drive_spectator_camera() -> bool:
 	return true
 
 
-func _process(delta: float) -> void:
-	if touch != null:
-		touch.sync(_covered() or (platform != null and platform.is_input_blocked()))
-	if blood != null:
-		blood.advance(delta)
-	var _shown := present_frame(net, game, player, not third_person, delta, -1.0, _watched_through_eyes())
-	if audio != null and audio.ambient != null and camera != null and camera.is_inside_tree() and game.physics != null:
-		audio.ambient.follow_roof(delta, camera.global_position, camera.get_world_3d().direct_space_state, game.physics.mask_of([&"world"]))
-	_present_hide()
-	_present_guns()
-	_killcam_frame()
-
-	if camera == null or player == null:
-		return
-
-	if _drive_spectator_camera():
-		_present_effects(delta)
-		return
-
-	var state := player.controller.state
-	var pitch := deg_to_rad(state.pitch)
-	var yaw := deg_to_rad(state.yaw)
-	var rig: Node3D = _arm if _arm != null and is_instance_valid(_arm) else camera
-	rig.rotation = Vector3(pitch, yaw, 0.0)
-
-	var drawn := player.controller.render_state()
-	var eye_height := _rig_height
-
-	# First person follows a crouch down, as the server's eye does for the sight rule.
-	if not third_person:
-		eye_height = player.eye_position().y - state.position.y
-
-	rig.global_position = drawn.position + Vector3(0.0, eye_height, 0.0)
-
-	_present_view_model()
-	_present_effects(delta)
-
-
 ## The free-roam key: into a free camera while out, and back onto a player from it. On a
 ## connected client the server decides (it owns the mode, and says no with a notice when
 ## `mp_freeroam 0` or `mp_forcecamera` forbids it); offline the local world is the server.

@@ -110,51 +110,6 @@ func is_roaming() -> bool:
 		and game.spectate.is_roaming(player.player_id)
 
 
-func _physics_process(delta: float) -> void:
-	# The use key, held: the game makes the press from the edge, on the server or here.
-	var use := _key_held(MmBindings.USE) or (touch != null and touch.use_held and not _covered())
-	var attack := ((_held(MmBindings.ATTACK) and not (touch != null and touch.active())) or (touch != null and touch.attack_held and not _covered())) and not is_spectating()
-	var holster := _key_held(MmBindings.HOLSTER) or (touch != null and touch.holster_held and not _covered())
-
-	if _offline:
-		if player != null:
-			player.wants_use = use
-			player.wants_attack = attack
-			player.wants_holster = holster
-			player.input_off = is_roaming()
-		return
-
-	if net == null or not net.is_running() or bridge == null:
-		return
-
-	# Snapshots read since the last frame are reconciled before the clock moves: the replay runs to the clock's
-	# tick, and after `advance` that is a tick `predict_tick` has yet to simulate, so it was played twice.
-	net.flush_reconcile()
-
-	var ticks := net.clock.advance(delta)
-
-	# The clock has advanced; only the sampling waits, so the mouse does not pile up a turn
-	# behind the cover and the server sees an idle body until it lifts.
-	if _covered():
-		return
-
-	var move := _sampler.sample(delta) if _sampler != null else GSFpsCommand.new()
-	move.set_button(MmPlayer.USE_BUTTON, use)
-	move.set_button(MmPlayer.ATTACK_BUTTON, attack)
-	move.set_button(MmPlayer.HOLSTER_BUTTON, holster)
-
-	if is_roaming():
-		# The roaming spectator flies a camera and does not walk the dead body about.
-		move.move = Vector2.ZERO
-		move.buttons = 0
-
-	for i in range(ticks):
-		if not net.clock.is_synced():
-			continue
-
-		bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), move)
-
-
 ## Map import (gs-map's GSMapImport): a drop on the window or the executable, `--map-path=`, and an "Import a map" row in the
 ## settings menu. No converted (BSP) maps: this game plays its own map documents (MmMapImport.wire).
 func _build_map_import() -> void:

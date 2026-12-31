@@ -1,7 +1,8 @@
-extends Node
+extends GSSimMmClient
 
 ## The constants, exports and state of [code]mm_client.gd[/code]. Path-based base, no class_name.
 
+const FpsCommand := GSFpsCommand
 const MmRoundFrame := preload("mm_round_frame.gd")
 const MmAudio := preload("mm_audio.gd")
 const MmSpawnEdit := preload("mm_spawn_edit.gd")
@@ -87,6 +88,13 @@ var touch: MmTouch = null
 var _watch_id: int = -1
 ## The spectator's free camera while roaming, and the mouse motion not yet turned into a look.
 var _free_cam: GSSpectatorFreeCam = null
+var _client_frame: Object = _make_client_frame()
+
+static func _make_client_frame() -> Object:
+	var frame := GSNativeHooks.make(&"GSSimClientFrame", "the spectator camera does not move")
+	if frame != null:
+		frame.setup([GSFpsCommand, GSSpectatorFreeCam, GSCameraProbe])
+	return frame
 var _roam_look: Vector2 = Vector2.ZERO
 var _arm: GSCameraBoom = null
 var _fade: GSCameraFade = null

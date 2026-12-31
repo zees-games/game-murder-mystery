@@ -26,16 +26,6 @@ const VIEW_SCALE := 1.7
 const JAB := 0.05
 
 
-## What the hand holds; places the weapon and the arms while that is what is drawn.
-# native-twin: GSSimMurderHand.frame
-func _present_view_model() -> void:
-	if camera == null or player == null or _hand == null:
-		return
-	var what: String = _hand.frame(camera, player, not third_person and not is_spectating(), _view_model_of, _view_model, view_arms, get_process_delta_time())
-	if what != _view_model_of:
-		_on_hand_changed(what)
-
-
 ## Another weapon is in the hand, or none: built, then placed in the same frame.
 func _on_hand_changed(what: String) -> void:
 	_build_view_model(what)
@@ -69,13 +59,6 @@ func _hold_in_arms(weapon: Node3D, what: String) -> void:
 		view_arms.name = "ViewArmsYaw"
 		add_child(view_arms)
 	view_arms.hold(weapon, what, player.view_look(), MmPlayer.BODY_HEIGHT)
-
-
-## Every gun on the floor; [method _build_gun] is asked for each one that has none yet.
-# native-twin: GSSimMurderGuns.draw
-func _present_guns() -> void:
-	if game != null and game.draw_world and _guns != null:
-		_guns.draw(self, game.gun_drops, _gun_nodes)
 
 
 ## A gun has just hit the floor.
