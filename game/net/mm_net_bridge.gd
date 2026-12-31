@@ -188,59 +188,6 @@ func last_killer_session() -> int:
 	return session_of(game.last_killer)
 
 
-## A view changed on the server. Told to its owner and nobody else. [b]To the one peer, because a camera is private[/b]:
-## who somebody is watching is nobody else's business, and a stand-in, whose peer is zero, is told nothing (`_tell`
-## guarantees that).
-func _on_spectate_changed(key: String) -> void:
-	var player_id := StringName(key)
-	if game == null or game.spectate == null or game.spectate.manager == null:
-		return
-
-	var session_id := session_of(player_id)
-	var peer_id := peer_for_player(session_id)
-
-	if peer_id <= 0 or not _ready_peers.has(peer_id):
-		return
-
-	var view := game.spectate.manager.view(String(player_id))
-	var target := session_of(StringName(view.target)) if view.target != "" else 0
-	var killer := session_of(StringName(view.killer)) if view.killer != "" else 0
-
-	_tell(peer_id, MmEvents.Kind.SPECTATE, MmEvents.write_spectate(
-		session_id, int(view.mode), target, killer, view.death_position
-	))
-
-
-## One routed line to one peer. What [GSGameServices] sends through, via the link.
-## Somebody who is out asked to look at somebody else. The server's list, the server's rule. [b]A refusal goes back as a
-## notice, not dropped[/b]: "this server only lets you watch your own side" answers a key that did nothing, and a key
-## that silently does nothing is reported as broken.
-func _spectate_step(peer_id: int, direction: int) -> void:
-	var session_id := player_for_peer(peer_id)
-
-	if session_id == 0 or game.spectate == null:
-		return
-
-	var moved: GSResult = game.spectate.step(player_key(session_id), direction)
-
-	if not moved.ok:
-		notice(peer_id, moved.error.message)
-
-
-## Somebody who is out pressed the free-roam key. The mode is the server's; the refusal
-## ("Free roam is off on this server") goes back as a notice, like a refused step.
-func _spectate_roam(peer_id: int) -> void:
-	var session_id := player_for_peer(peer_id)
-
-	if session_id == 0 or game.spectate == null:
-		return
-
-	var toggled: GSResult = game.spectate.toggle_roam(player_key(session_id))
-
-	if not toggled.ok:
-		notice(peer_id, toggled.error.message)
-
-
 ## Tells everybody who somebody is now: a late profile, a wardrobe change, an operator's rename. Server only. [b]Through
 ## JOIN, which a client already applies to a player it has[/b]: a second message would be a second thing a joiner is told
 ## and a second order to arrive in. An empty [param display_name] keeps the one they have.
@@ -271,15 +218,6 @@ func ask_say(channel_id: StringName, text: String) -> void:
 		return
 
 	_ask(MmEvents.Ask.SAY, MmEvents.write_say(channel_id, text))
-
-
-## Out, and asking to watch somebody else: +1 next, -1 previous, 0 the other camera.
-func ask_spectate(direction: int) -> void:
-	_ask(MmEvents.Ask.SPECTATE, MmEvents.write_ask_spectate(direction))
-
-
-func ask_roam() -> void:
-	_ask(MmEvents.Ask.ROAM, MmEvents.write_ask_roam())
 
 
 ## Switch the flashlight. The server owns on/off and answers in the player's replicated state.
