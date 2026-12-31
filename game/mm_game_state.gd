@@ -311,12 +311,6 @@ func team_of(player_id: StringName) -> int:
 	return int(sides.get(player_id, 0))
 
 
-## How long the hunt lasts: the map's, under the server's ceiling.
-func round_limit() -> float:
-	var asked := float(map_doc.get("round_seconds", 0.0)) if not start_changes.has("mm_round_seconds") else 0.0
-	return minf(asked, config.round_seconds) if asked > 0.0 else config.round_seconds
-
-
 ## Overridden in mm_game_gun.gd; here so the death base can call it.
 func _drop_gun(_holder: MmPlayer, _at: Vector3) -> void:
 	pass

@@ -459,11 +459,11 @@ func _test_gore() -> void:
 	await get_tree().physics_frame
 	blood.apply_settings(second.settings)
 	_check(not blood.decals.config.gore and blood.on_stab(Vector3(0, 0, 0)) == null, "gore off: a stab draws no splatter")
-	_check(blood.on_shot_hit(Vector3(0, 3, 0), Vector3(0, 1.5, 0)) == null, "gore off: a shot draws none either")
+	_check(blood.splat_behind(Vector3(0, 3, 0), Vector3(0, 1.5, 0), 3.0, 0.8) == null, "gore off: a shot draws none either")
 	var _g2 := second.settings.set_value(&"gore", true)
 	blood.apply_settings(second.settings)
 	_check(blood.on_stab(Vector3(0, 0, 0)) != null, "gore on: a stab splatters the floor under the victim")
-	_check(blood.on_shot_hit(Vector3(0, 3, 0), Vector3(0, 1.5, 0)) != null, "gore on: a shot that hit splatters the surface behind")
+	_check(blood.splat_behind(Vector3(0, 3, 0), Vector3(0, 1.5, 0), 3.0, 0.8) != null, "gore on: a shot that hit splatters the surface behind")
 	_check(blood.on_stab(Vector3(0, -6, 0)) == null, "and no surface in reach, no splatter")
 	blood.queue_free()
 	floor_body.queue_free()

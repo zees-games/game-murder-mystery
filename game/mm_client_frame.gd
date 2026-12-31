@@ -66,11 +66,6 @@ func _ready() -> void:
 ## skipped by [method MmPlayer.simulate], which `process_mode` does not stop.
 
 
-## True while the load gate covers the screen: no input, no prediction sampling.
-func _covered() -> bool:
-	return gate != null and not gate.is_open()
-
-
 ## Swaps the view, where the server's `mp_forceview` allows.
 func toggle_view() -> void:
 	var wanted := game.view_rules.toggled(third_person)
@@ -83,26 +78,6 @@ func toggle_view() -> void:
 
 	if audio != null:
 		var _heard := audio.click()
-
-
-## Whether the pointer is the game's: captured. A menu frees it and the platform takes it back.
-func _pointer_ours() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-
-
-## Whether [param action] is held now, by a player whose pointer is the game's.
-func _held(action: StringName) -> bool:
-	return _pointer_ours() and not _covered() and InputMap.has_action(action) and Input.is_action_pressed(action)
-
-
-## Whether the keyboard action [param action] is held now. Unlike [method _held] it does not need
-## the pointer captured: a browser captures it only on a click. The menu, the chat and the
-## cover still block it through the platform.
-func _key_held(action: StringName) -> bool:
-	if _covered() or not InputMap.has_action(action) or not Input.is_action_pressed(action):
-		return false
-
-	return platform == null or not platform.is_input_blocked()
 
 
 ## Map import (gs-map's GSMapImport): a drop on the window or the executable, `--map-path=`, and an "Import a map" row in the

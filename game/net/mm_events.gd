@@ -106,9 +106,6 @@ static func ask_name(ask: int) -> String:
 	return String(names[ask]) if ask >= 0 and ask < names.size() else "?"
 
 
-# The round
-
-
 # Chat
 
 ## A chat line's own field widths. Wider than the rules allow, so a rule can be raised

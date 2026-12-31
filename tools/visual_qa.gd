@@ -125,7 +125,7 @@ func _seconds(_item: String, clip: String) -> float:
 func _drive(_item: String, clip: String, t: float, frame: int) -> void:
 	_t = t
 	if clip == "strike" and frame % int(fps * 0.75) == 0:
-		_figure.strike()
+		_figure.person.swing(GSHumanoidClips.STAB if _figure.armed == 1 else &"")
 	_figure.global_position = _start + Vector3(0.0, 0.0, -_speed * t)
 	_figure.person.animate(_speed, 1.0 / float(fps))
 	_figure.clip = _figure.person.clip

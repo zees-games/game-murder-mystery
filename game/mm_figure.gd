@@ -1,7 +1,7 @@
 extends GSPlayerFigure
 
 ## What somebody ELSE looks like: the family's default other player ([GSPlayerFigure]) in this round's shirt, with
-## what is in their hand and the blood on them. Client side only, top level, placed by `MmClient.present_frame`. The
+## what is in their hand and the blood on them. Client side only, top level, placed by the client's native frame. The
 ## shirt is per round, not a side; only a drawn weapon ([method hold]) and late blood ([method bleed]) show a murderer.
 
 const MmWeapons := preload("mm_weapons.gd")
@@ -71,12 +71,6 @@ func hold(what: int, weapon: StringName) -> void:
 	# Drawn larger than life so the blade reads at the distance a victim sees it from.
 	_held.scale = Vector3.ONE * HELD_SCALE
 	hand.add_child(_held)
-
-
-## A swing or a shot, drawn over whatever the legs do.
-func strike() -> void:
-	if person != null:
-		person.swing(GSHumanoidClips.STAB if armed == 1 else &"")
 
 
 ## Draws [param stage] blood spots, growing from the chest out.

@@ -111,12 +111,9 @@ func _test_weapons_table() -> void:
 	var held_gun := MmWeapons.build(MmWeapons.GUN)
 	_check(held_gun.get_child_count() == 1, "the gun builds as zee's pistol")
 	held_gun.free()
-	var gunner := Node.new()
-	gunner.set_script(null)
 	_check(MmKillPov.weapon_name(MmKillPov.hash_of(&"gun")) != "" and MmKillPov.weapon_name(MmKillPov.hash_of(&"hatchet")) == String(MmWeapons.entry(&"hatchet")["name"]),
 		"the killer's screen names the gun and a blade from the recorded hash")
-	_check(MmKillPov.aux_of(gunner) == [0.0] and MmKillPov.weapon_name(0.0) == "", "nothing out records nothing")
-	gunner.free()
+	_check(MmKillPov.weapon_name(0.0) == "", "nothing out records nothing")
 	_finished()
 
 

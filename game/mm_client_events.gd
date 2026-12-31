@@ -46,41 +46,6 @@ func _player_of(session_id: int) -> MmPlayer:
 	return game.players.get(MmNetBridge.player_key(session_id))
 
 
-## A thin bright box from [param from] to [param to] that fades in a fifth of a second.
-func _tracer(from: Vector3, to: Vector3, hit: bool) -> void:
-	if game == null or not game.draw_world or from.distance_to(to) < 0.05:
-		return
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.025, 0.025, from.distance_to(to))
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.35, 0.25, 0.9) if hit else Color(1.0, 0.92, 0.6, 0.9)
-	mesh.material = mat
-	var line := MeshInstance3D.new()
-	line.name = "Tracer"
-	line.mesh = mesh
-	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	game.add_child(line)
-	line.global_position = (from + to) * 0.5
-	line.look_at_from_position(line.global_position, to, Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT)
-	var fade := line.create_tween()
-	fade.tween_property(mat, "albedo_color:a", 0.0, 0.2)
-	fade.tween_callback(line.queue_free)
-
-
-## Somebody fired: a tracer from the gun to where the shot stopped, and the bang.
-func _on_shot(session_id: int, from: Vector3, to: Vector3, hit: bool) -> void:
-	var who := _player_of(session_id)
-	if who != null and who.figure != null:
-		who.figure.strike()
-	if audio != null:
-		var _bang := audio.on_shot(from, session_id == _watch_id)
-	_tracer(from, to, hit)
-	if hit and blood != null and game.draw_world:
-		var _splat := blood.on_shot_hit(from, to)
-
-
 func _toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 	if audio != null:
 		var _played := audio.on_toy(id, at, strength)
@@ -153,27 +118,14 @@ func _build_killcam() -> void:
 	if GSAddonApi.build_level("gs_replay") < 6:
 		return
 	killcam = GSKillcamHost.new()
-	MmKillcamBodies.configure(killcam)
+	MmKillcamBodies.configure(killcam, self)
 	killcam.name = "FinalKillcam"
-	killcam.players_fn = func() -> Array: return game.players.values() if game != null else []
-	killcam.player_for_fn = func(id: int) -> Variant: return _player_of(id)
-	killcam.id_of_fn = func(p: MmPlayer) -> int: return _session(p.player_id)
 	killcam.no_id = 0
 	killcam.seconds_fn = func() -> float: return game.config.killcam_seconds if game != null else 0.0
 	killcam.weapon_name_fn = func(id: String) -> String: return str(MmWeapons.entry(StringName(id))["name"])
 	killcam.weapon_icon_fn = func(id: String) -> Texture2D: return MmWeaponIcons.shared.menu_texture(StringName(id))
 	var _mounted := MmKillPovView.mount(self, killcam)
 	add_child(killcam)
-
-
-## Records the frame, or draws the replay over it.
-func _killcam_frame() -> void:
-	if killcam == null:
-		return
-	killcam.hide_while_playing = [hud, _view_model]
-	if game.physics != null:
-		killcam.world_mask = game.physics.layer_mask(&"world") | game.physics.layer_mask(&"prop")
-	killcam.frame()
 
 
 ## [param who]'s body falls the way the server picked ([member MmPlayer.death]), copied from the

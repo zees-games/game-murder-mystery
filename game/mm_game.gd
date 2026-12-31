@@ -425,12 +425,6 @@ func rounds_left_on_map() -> int:
 	return maxi(config.rounds_per_map - _rounds_on_map, 1)
 
 
-## How long the grace lasts: the map's, under the server's.
-func grace_limit() -> float:
-	var asked := float(map_doc.get("grace_seconds", 0.0)) if not start_changes.has("mm_grace_seconds") else 0.0
-	return minf(asked, config.grace_seconds) if asked > 0.0 else config.grace_seconds
-
-
 func current_tick() -> int:
 	return _tick
 
@@ -498,10 +492,6 @@ func _respawn_the_fallen() -> void:
 			spectate.spawned(id)
 
 
-func delta_for_tick() -> float:
-	return 1.0 / float(maxi(tick_rate, 1))
-
-
 func set_tick_rate(rate: int) -> bool:
 	if rate <= 0 or rate == tick_rate:
 		return false
@@ -521,16 +511,6 @@ func set_tick_rate(rate: int) -> bool:
 			map.doors.set_tick_rate(rate)
 
 	return true
-
-
-func seconds_left() -> float:
-	match phase:
-		Phase.GRACE:
-			return maxf(grace_limit() - phase_elapsed, 0.0)
-		Phase.PLAY:
-			return maxf(round_limit() - play_elapsed, 0.0)
-		_:
-			return 0.0
 
 
 func describe() -> Dictionary:

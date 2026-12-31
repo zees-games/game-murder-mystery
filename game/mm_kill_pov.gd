@@ -12,17 +12,6 @@ const WEAPON := 0
 static var _names: Dictionary = {}
 
 
-## The aux floats for [param p]: the gun if they carry it, else the blade they have drawn; zero when nothing is out.
-static func aux_of(p: Object) -> Array:
-	var id := &""
-	if p != null:
-		if p.get(&"has_gun") == true:
-			id = MmWeaponIcons.GUN
-		elif p.get(&"weapon_drawn") == true:
-			id = StringName(p.get(&"weapon_id"))
-	return [hash_of(id)]
-
-
 static func hash_of(id: StringName) -> float:
 	return float(int(String(id).hash() & 0xFFFFFF)) if id != &"" else 0.0
 

@@ -147,19 +147,6 @@ func _flash_audio_ref() -> GSNodeRef:
 	return GSNodeRef.of_path(audio.manager.get_path())
 
 
-## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
-func _present_flashlights() -> void:
-	if flash == null or not is_instance_valid(flash) or flash_crowd == null:
-		_make_flashlights()
-
-	var own_eye := not third_person and not is_spectating()
-	var map_id: String = game.map_doc.get("id", "")
-	if _eye_light != null:
-		var _allowed: bool = _eye_light.step(flash, flash_crowd, player, game.players, camera, own_eye, map_id, _flash_msec)
-	if MmRoundFrame.native != null:
-		MmRoundFrame.native.lights(game.players, player, own_eye, true, flash_crowd)
-
-
 ## The light on the eye and the crowd that draws everybody else's, whichever is missing.
 func _make_flashlights() -> void:
 	if flash == null or not is_instance_valid(flash):

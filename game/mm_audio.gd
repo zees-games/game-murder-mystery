@@ -181,30 +181,12 @@ func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible
 	return GSAudioStock.gear_of_weapon(who.weapon_id)
 
 
-## Everybody this client knows steps, once a frame: players and bots alike.
-func keep_walkers(bodies: Array) -> void:
-	if steps != null:
-		steps.keep(bodies)
-
-
 func on_start() -> bool:
 	return _flat_play(ROUND_START)
 
 
 func on_armed() -> bool:
 	return _flat_play(ARMED)
-
-
-func on_countdown() -> bool:
-	return _flat_play(COUNTDOWN)
-
-
-## The gun, fired from [param from]; [param mine] when it is the player being looked through.
-func on_shot(from: Vector3, mine: bool) -> bool:
-	if mine:
-		return _flat_play(GUNSHOT_NEAR)
-
-	return _at(GUNSHOT, from)
 
 
 ## Somebody stabbed at [param at], or this player when [param mine].
