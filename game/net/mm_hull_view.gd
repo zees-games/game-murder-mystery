@@ -1,4 +1,4 @@
-extends RefCounted
+extends GSSimNetHullView
 
 ## Where every other player stood on a mover's screen, for `mp_solidplayers_unlag`: this game's wiring of gs-player-controller's [GSPlayerHullView] (the ring, the resolve rule and the client's fill live there; its docs/collision.md "Sharing the view"). Opt-in: players are non-solid by default, so none of this runs until an operator sets both `mp_solidplayers 1` and `mp_solidplayers_unlag 1`.
 ## A command names how far behind its tick the sender drew the others and the snapshot pair it drew between ([MmNetCommand.hull_lag_q], `hull_back`, `hull_span`, kept per player as `MmPlayerNet.last_hull_*`). The server answers from its per-tick ring of feet, the client from the interpolator's samples of the same two ticks, so the hull a bump meets is the same one on both. This is the movement half only: a stab and a shot are still judged by `MmGame.unlag_tick_for` against the game's own trail.
@@ -25,52 +25,3 @@ func _init(game: Object, net: GSNetManager, behaviours: Dictionary) -> void:
 	view.snap_fn = _snap
 	# What a mover's command named and the feet a client drew are read in GameSpice Sim, so `view_fn` and `client_fn` stay
 	# unset; a subclass that declares `_view_of(mover)` or `_drawn_feet(other, older, span, render)` is asked instead.
-
-
-## Client, building a command for [param tick]: the lag and bracket as this client draws the others now, kept on [param mine] (its own behaviour) for the predicted step. Leaves none when the rules are off or the interpolator is not running yet.
-func fill(command: MmNetCommand, tick: int, mine: MmPlayerNet) -> void:
-	command.hull_lag_q = -1
-	command.hull_back = -1
-	command.hull_span = 0
-
-	if _game.body_rules.solid and _game.body_rules.unlag and _net.interpolator != null and _net.clock.is_synced():
-		_name_view(command, tick)
-
-	if mine != null:
-		mine.last_hull_q = command.hull_lag_q
-		mine.last_hull_back = command.hull_back
-		mine.last_hull_span = command.hull_span
-		mine.last_hull_tick = tick
-
-
-func _name_view(command: MmNetCommand, tick: int) -> void:
-	var net := _net
-	var drawn: float = float(net.clock.received_tick()) + clampf(net.clock.render_alpha(), -1.0, 2.0) + net.clock.receive_slip() - net.interpolator.delay_ticks()
-	var q := GSPlayerHullView.lag_q_for(tick, drawn, MmNetCommand.MAX_HULL_LAG_Q)
-	var pair: Vector2i = net.interpolator.bracket_at(float(tick) - float(q) * 0.25)
-	var bracket := GSPlayerHullView.bracket_for(tick, pair, MmNetCommand.HULL_BACK_BITS, MmNetCommand.HULL_SPAN_BITS)
-	command.hull_lag_q = q
-	command.hull_back = bracket[0]
-	command.hull_span = bracket[1]
-
-
-## The behaviour of the player with this id, or null (a stand-in has none; neither has an id that is not one).
-func _behaviour(id: Variant) -> MmPlayerNet:
-	if typeof(id) != TYPE_STRING_NAME:
-		return null
-
-	return _behaviours.get(String(id).trim_prefix("u").to_int())
-
-
-func _snap(feet: Vector3) -> Vector3:
-	if _wire_var == null:
-		for id: StringName in _game.players:
-			var behaviour: MmPlayerNet = _behaviour(id)
-
-			if behaviour != null:
-				_wire_var = behaviour.find_var(&"net_position")
-
-				if _wire_var != null:
-					break
-
-	return _wire_var.wire_value(feet) if _wire_var != null else feet
