@@ -26,6 +26,10 @@ const MmRequest := preload("mm_request.gd")
 const MmGame := preload("../mm_game.gd")
 const MmMapDoc := preload("../mm_map_doc.gd")
 const MmPlayer := preload("../mm_player.gd")
+const _identity_type := GSNetIdentity
+const _avatar_type := GSAvatar
+const _toy_type := MmToyNet
+const _map_doc_type := MmMapDoc
 
 const CHANNEL := "mm.net"
 
@@ -175,20 +179,6 @@ static func is_bot_key(id: StringName) -> bool:
 
 static func session_of(id: StringName) -> int:
 	return String(id).trim_prefix("u").to_int()
-
-
-func peer_for_player(session_id: int) -> int:
-	return int(_peer_of_player.get(session_id, 0))
-
-
-func player_for_peer(peer_id: int) -> int:
-	return int(_player_of_peer.get(peer_id, 0))
-
-
-## The last map sent, to one peer, in the messages everybody had.
-func _send_map(peer_id: int) -> void:
-	for message in _map_messages:
-		_tell(peer_id, message[0], message[1])
 
 
 ## The side everybody else is told somebody is on: a bystander, whatever they are. 0 stays 0
