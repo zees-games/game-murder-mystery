@@ -153,25 +153,3 @@ func _join_body(session_id: int) -> PackedByteArray:
 		public_side(game.team_of(behaviour.player.player_id)),
 		behaviour.player.avatar
 	)
-
-
-## Tells [param session_id]'s own peer their role, and nobody else. Nothing for a stand-in or a
-## player sitting the round out.
-func _tell_role(session_id: int) -> void:
-	var id := player_key(session_id)
-	var player: MmPlayer = game.players.get(id) if game != null else null
-	var side := game.team_of(id) if game != null else 0
-
-	if player == null or side <= 0 or game.phase == MmGame.Phase.IDLE:
-		return
-
-	var peer_id := peer_for_player(session_id)
-
-	if peer_id > 0 and _ready_peers.has(peer_id):
-		_tell(peer_id, MmEvents.Kind.ROLE, MmEvents.write_role(side, player.has_gun, player.weapon_id))
-
-
-## Text for one player: a refusal, a rate limit, a command's reply.
-# To the one who asked; a broadcast refusal would be a punishment announced to everybody.
-func notice(peer_id: int, text: String) -> void:
-	_tell(peer_id, MmEvents.Kind.NOTICE, MmEvents.write_notice(text))
