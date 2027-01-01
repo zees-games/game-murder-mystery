@@ -28,8 +28,6 @@ func _init() -> void:
 	eye_height = 0.0
 	prefer_own_side = true
 	guard_roam = true
-	# Both overviews are the same view here, so the fixed camera never depends on the phase.
-	fixed_index_fn = func(_key: String) -> int: return 0
 	name_fn = _name_of
 
 
