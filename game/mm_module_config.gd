@@ -223,7 +223,7 @@ func _bind_config(world: MmGame) -> GSResult:
 	workbench.restart_round_fn = func(_args: Variant) -> GSResult:
 		world.start()
 		return GSResult.success("round restarted")
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server != null and server.admins != null and actor is String \
 			and bool(server.admins.uid_has_permission(actor, flag))
 	for set: GSProfileSet in binder.profile_sets():
