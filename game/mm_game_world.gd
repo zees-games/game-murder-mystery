@@ -138,12 +138,7 @@ func _build_combat() -> void:
 	# gs-game's "still loading": every kill passes here, so a seat behind its client's cover is
 	# neither stabbed, shot nor eliminated, and a round counts the living from health. An
 	# admin's slay or slap is the operator's word, and a fall is a respawn, not a death.
-	combat.resolver.adjust = func(damage: GSDamage) -> void:
-		if damage.context.get("admin", false) or damage.context.get("why", &"") == DIED_FELL:
-			return
-
-		if not can_be_harmed(entities.key_for_id(damage.victim)):
-			damage.refuse("still loading")
+	combat.resolver.adjust = GSSimDamageGates.covered_unless.bind(self, DIED_FELL)
 	add_child(combat)
 
 
