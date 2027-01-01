@@ -2,7 +2,7 @@ extends GSSimMmClient
 
 ## The constants, exports and state of [code]mm_client.gd[/code]. Path-based base, no class_name.
 
-const FpsCommand := GSFpsCommand
+var FpsCommand: Variant = GSFpsCommand
 const MmRoundFrame := preload("mm_round_frame.gd")
 const MmAudio := preload("mm_audio.gd")
 const MmSpawnEdit := preload("mm_spawn_edit.gd")

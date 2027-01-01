@@ -1,9 +1,9 @@
 extends GSSimMmBridge
 
 var _io_result: Variant = GSResult
-const Movement := GSFpsNetSync
-const FpsCommand := GSFpsCommand
-const Death := GSPlayerDeath
+var Movement: Variant = GSFpsNetSync
+var FpsCommand: Variant = GSFpsCommand
+var Death: Variant = GSPlayerDeath
 const CHAT_KINDS := GSChatMessage.KIND_NAMES
 const RoundFrame := preload("../mm_round_frame.gd")
 var net: GSNetManager = null
