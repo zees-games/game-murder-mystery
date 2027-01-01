@@ -15,6 +15,7 @@ func _hold_for_maps() -> void:
 
 ## Hangs the camera where the view wants it: at the eyes, or on an arm behind a prop as far
 ## back as the prop is big.
+# hot-script: rules runs on an event: called from events and hint text only. Per-tick work here: WRITE IT IN RUST.
 func _place_camera() -> void:
 	if camera == null or player == null:
 		return

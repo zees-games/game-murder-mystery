@@ -195,6 +195,7 @@ func on_round_end(won: bool) -> bool:
 	return _flat_play(ROUND_WON if won else ROUND_LOST)
 
 
+# hot-script: rules runs on an event: one sound for a round, stab or menu event. Per-tick work here: WRITE IT IN RUST.
 func click() -> bool:
 	return _flat_play(UI_CLICK)
 
@@ -207,6 +208,7 @@ func _at(id: StringName, at: Vector3, volume: float = 1.0) -> bool:
 	return play_at_point(id, at, volume)
 
 
+# hot-script: rules runs on an event: one sound for a round, stab or menu event. Per-tick work here: WRITE IT IN RUST.
 func _flat_play(id: StringName) -> bool:
 	return play_flat(id)
 
