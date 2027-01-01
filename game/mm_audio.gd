@@ -133,7 +133,7 @@ func setup() -> GSResult:
 		return ready_now
 	setup_footsteps(&"concrete")
 	steps.default_gear = &"light"
-	steps.gear_of = GSSimMmClient.step_gear.bind(steps.get_instance_id())
+	steps.gear_of = GSSimStatic.of(&"GSSimMmClient", &"step_gear").bind(steps.get_instance_id())
 	setup_beds(&"amb_outdoor")
 	setup_moods(MmAmbience.DEFAULT_MOOD, MmAmbience.make_rules(), &"amb_outdoor")
 	ambient.prefix_moods = MmAmbience.PREFIX_MOODS

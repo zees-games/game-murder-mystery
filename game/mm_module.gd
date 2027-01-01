@@ -98,7 +98,7 @@ func _game_load() -> GSResult:
 	# gs-game's "still loading": a seat behind its client's cover is neither hurt nor drawn
 	# (see MmGame.harm_gate). Asked by player id, resolved to a peer through the bridge; a bot
 	# or a seat the bridge does not hold has no peer and is never loading.
-	world.harm_gate = GSSimDamageGates.seat_harmed.bind(self)
+	world.harm_gate = GSSimStatic.of(&"GSSimDamageGates", &"seat_harmed").bind(self)
 
 	add_command("mm_status", _cmd_status, "Show the round, the map and who is alive")
 	add_command("mm_roles", _cmd_roles, "Show who is what this round (the operator's console only)")
