@@ -31,6 +31,7 @@ const GUN_GRIP := Vector3(0.0, 0.0, 0.0)
 
 
 ## The zee art for a weapon id of this game ("gun" is the pistol), or null when the addon has none.
+# hot-script: rules runs when the view's arms change. Per-tick work here: WRITE IT IN RUST.
 static func art_of(id: StringName) -> ZeeWeaponArt:
 	var art: Variant = ZeeWeaponArtTable.table().get(GUN_ART if id == GUN else id)
 	return art as ZeeWeaponArt
@@ -38,6 +39,7 @@ static func art_of(id: StringName) -> ZeeWeaponArt:
 
 ## Where the first-person hands go, in the weapon's space: `grip` the firing hand's palm. Every weapon is held in one
 ## hand: a support hand on a long weapon crosses the view and fills the lower third.
+# hot-script: rules runs when the view's arms change. Per-tick work here: WRITE IT IN RUST.
 static func grip_of(id: StringName) -> Dictionary:
 	if id == GUN:
 		return {"grip": GUN_GRIP}

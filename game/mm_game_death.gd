@@ -183,7 +183,7 @@ func _on_player_died(player: MmPlayer, damage: GSDamage) -> void:
 ## The fall a death gets: gs-player-char's reaction rule over the server's weights, seeded from
 ## the player and the tick. A stab or a shot pushes the body away from whoever did it (the
 ## direction `_kill` puts on the damage, or the attacker's position), and a fall pushes nothing.
-func decide_death(player: MmPlayer, damage: GSDamage) -> GSPlayerDeath:
+func decide_death(player: MmPlayer, damage: GSDamage) -> GSPlayerDeath:  # hot-script: rules runs on a death. Per-tick work here: WRITE IT IN RUST.
 	var direction := damage.direction
 	var attacker: MmPlayer = players.get(entities.key_for_id(damage.attacker)) if damage.attacker != 0 else null
 	if direction.length_squared() < 0.0001 and attacker != null and attacker != player:

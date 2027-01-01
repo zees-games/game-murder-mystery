@@ -47,6 +47,7 @@ func _built(_look_used: GSHumanoidLook) -> void:
 
 ## Shows [param what] (an MmPlayer ARMED_ value) in the hand: the weapon [param weapon]'s
 ## shape, the gun, or nothing. A holstered weapon is nothing, which is the point.
+# hot-script: rules runs when the value changes. Per-tick work here: WRITE IT IN RUST.
 func hold(what: int, weapon: StringName) -> void:
 	if what == armed and weapon == weapon_id:
 		return
