@@ -175,6 +175,7 @@ func describe() -> Dictionary:
 
 
 ## Touches on the Menu button belong to the button, not to the stick or the look.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _on_menu_button(at: Vector2) -> bool:
 	if _menu_button == null or not is_instance_valid(_menu_button):
 		_menu_button = _host.find_child("MenuButton", true, false) as Control if _host != null else null

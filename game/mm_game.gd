@@ -116,6 +116,7 @@ func _decision() -> Dictionary:
 ## Puts somebody in the world. [param wanted_side] is ignored but for a suite's
 ## [constant MURDERERS]. Somebody who joins during the hunt watches until the next round: a
 ## newcomer with no role would be a free body for the murderer.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func add_player(
 	player_id: StringName,
 	display_name: String,

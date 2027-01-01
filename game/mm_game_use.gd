@@ -22,6 +22,7 @@ func flashlight_conf() -> GSFlashlightConfig:
 
 
 ## Whether a flashlight starts lit on this map. gs-sim asks when the map changes or somebody joins.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _flashlight_start() -> bool:
 	return MmFlashlight.starts_on(flashlight_conf(), str(map_doc.get("id", "")), map_doc)
 
