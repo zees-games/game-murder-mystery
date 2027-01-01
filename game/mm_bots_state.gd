@@ -12,7 +12,6 @@ const CHANNEL := "mm.bots"
 const SURVEY_POINTS := 260
 const SURVEY_PROPS := 160
 const WATCHERS := 80
-const ANNOTATE_STEPS_PER_TICK := 6
 const DROP_MAX := 2.0
 const LINK_SPACING := 6.0
 const SWEEP_POINTS := 120
@@ -94,20 +93,13 @@ func _prepare() -> void:
 	if int(game.get("_tick")) < _survey_at or not nav.is_ready():
 		return
 
-	# The annotation is a job: stepped a fixed number of slices each tick (never by the clock, so
+	# The annotation is a job: gs-sim runs a fixed number of its slices each tick (never by the clock, so
 	# a seeded round plays the same), and the bots wait for it as they waited for the bake.
 	if _job == null and not _job_done:
-		_job = _begin_annotation(map, doc)
 		_job_steps = 0
-	if _job != null:
-		var stepped := Time.get_ticks_usec()
-		for _i in range(ANNOTATE_STEPS_PER_TICK):
-			_job_steps += 1
-			if not _job.step():
-				break
-		annotate_ms += (Time.get_ticks_usec() - stepped) / 1000.0
-		if _job.state == GSJob.State.RUNNING or _job.state == GSJob.State.PENDING:
-			return
+		_job = _begin_annotation(map, doc)
+	if _job != null and not _job.is_settled():
+		return
 
 	_surveyed = key
 	var started := Time.get_ticks_usec()
