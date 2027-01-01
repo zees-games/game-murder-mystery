@@ -1,5 +1,5 @@
 extends GSSimMmPlayer
-const _tunables_type := GSFpsTunables
+var _tunables_type: Variant = GSFpsTunables
 
 const MmRoundFrame := preload("mm_round_frame.gd")
 const MmConfig := preload("mm_config.gd")

@@ -1,6 +1,6 @@
 extends GSSimMmBridge
 
-const _io_result := GSResult
+var _io_result: Variant = GSResult
 const Movement := GSFpsNetSync
 const FpsCommand := GSFpsCommand
 const Death := GSPlayerDeath
@@ -26,8 +26,8 @@ const MmRequest := preload("mm_request.gd")
 const MmGame := preload("../mm_game.gd")
 const MmMapDoc := preload("../mm_map_doc.gd")
 const MmPlayer := preload("../mm_player.gd")
-const _identity_type := GSNetIdentity
-const _avatar_type := GSAvatar
+var _identity_type: Variant = GSNetIdentity
+var _avatar_type: Variant = GSAvatar
 const _toy_type := MmToyNet
 const _map_doc_type := MmMapDoc
 
