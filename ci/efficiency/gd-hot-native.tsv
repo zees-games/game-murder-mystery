@@ -7,8 +7,6 @@ game/mm_addon_check.gd::missing_addons::hot_gdscript	16
 game/mm_ambience.gd::cvar_types::hot_gdscript	6
 game/mm_audio.gd::_at::hot_gdscript	1
 game/mm_audio.gd::_flat::hot_gdscript	1
-game/mm_audio.gd::_flat_play::hot_gdscript	1
-game/mm_audio.gd::click::hot_gdscript	1
 game/mm_audio.gd::deny::hot_gdscript	1
 game/mm_audio.gd::ids::hot_gdscript	5
 game/mm_audio.gd::sound_catalogue::hot_gdscript	23
@@ -27,7 +25,7 @@ game/mm_bots_state.gd::_door_rids::hot_gdscript	13
 game/mm_bots_state.gd::_finish_annotation::hot_gdscript	24
 game/mm_bots_state.gd::_los::hot_gdscript	1
 game/mm_bots_state.gd::_places::hot_gdscript	5
-game/mm_bots_state.gd::_prepare::hot_gdscript	40
+game/mm_bots_state.gd::_prepare::hot_gdscript	33
 game/mm_bots_state.gd::_random_survey::hot_gdscript	18
 game/mm_bots_state.gd::dt::hot_gdscript	1
 game/mm_bots_state.gd::now::hot_gdscript	1
@@ -74,7 +72,6 @@ game/mm_client_present.gd::_hold_in_arms::hot_gdscript	9
 game/mm_client_view.gd::_flash_audio_ref::hot_gdscript	3
 game/mm_client_view.gd::_hold_for_maps::hot_gdscript	2
 game/mm_client_view.gd::_key::hot_gdscript	6
-game/mm_client_view.gd::_place_camera::hot_gdscript	31
 game/mm_client_view.gd::_session::hot_gdscript	1
 game/mm_client_view.gd::is_murderer::hot_gdscript	1
 game/mm_config.gd::cli_prefix::hot_gdscript	1
